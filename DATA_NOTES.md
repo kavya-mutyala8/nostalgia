@@ -5,33 +5,42 @@
 - Only what I saw myself, with date and time.
 - Store: Blinkit website, not logged in, location Mumbai 400001.
 - Price = what I would pay for the smallest single pack. MRP in its own column ("-" if none shown). No multi-packs, combos or resellers.
-- "Add to cart" visible = available to order at that moment. This is not a promise for later.
+- "Add to cart" visible = available to order at that moment at that location. It is not a promise for later.
 - Era = the decade my family and I remember the snack from. It is not a launch date.
-- Screenshots stay on my laptop only. They are not in Git.
+- Time = from the screenshot file name (when I took the screenshot).
+- Screenshots stay in the screenshots/ folder on my laptop. They are not in Git.
+- Not checked for v1: Zepto, Instamart, Delhi 110001, Vijayawada 520001.
 
 ## Blinkit, Mumbai 400001, checked 2026-11-08
 
-| #   | Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart | Date       | Time | Screenshot file | Era (family) | Keep? | Note                                        |
-| --- | ------------------------------------------------ | ------- | ------- | ----- | ----------- | ---------- | ---- | --------------- | ------------ | ----- | ------------------------------------------- |
-| 1   | Parle Kismi Assorted Toffee                      | 245.5 g | 44      | 50    | yes         | 2026-11-08 |      |                 |              |       | skipped 2 x 245.5 g                         |
-| 2   | Parle Poppins Candy                              | 100 g   | 17      | 30    | yes         | 2026-11-08 |      |                 |              |       |                                             |
-| 3   | Parle Mango Bite Bigger Candy                    | 214.5 g | 48      | 60    | yes         | 2026-11-08 |      |                 |              |       | page name has "Bigger"; skipped 2 x 214.5 g |
-| 4   | Hide & Seek Choco Chip Cookies                   | 100 g   | 29      | 30    | yes         | 2026-11-08 |      |                 |              |       |                                             |
-| 5   | Parle Monaco Light Salty Classic Regular Biscuit | 185.6 g | 35      | -     | yes         | 2026-11-08 |      |                 |              |       | skipped 2 x 185.6 g                         |
-| 6   | Lotte Choco Pie                                  | 168 g   | 88      | 99    | yes         | 2026-11-08 |      |                 |              |       |                                             |
-| 7   | Pulse Golmol Imli Candy                          | 175 g   | 48      | 60    | yes         | 2026-11-08 |      |                 |              |       |                                             |
-| 8   | Uncle Chipps Spicy Treat Potato Chips            | 53 g    | 20      | -     | yes         | 2026-11-08 |      |                 |              |       | skipped 80 g and 3 x 80 g                   |
-| 9   | Haldiram's Nagpur Aloo Bhujia                    | 200 g   | 60      | -     | yes         | 2026-11-08 |      |                 |              |       |                                             |
-| 10  | Kurkure Masala Munch Crisps                      | 75 g    | 20      | -     | yes         | 2026-11-08 |      |                 |              |       | skipped 3 x 75 g                            |
-| 11  | Bingo Mad Angles Achaari Masti Crisps / Chips    | 56 g    | 19      | 20    | yes         | 2026-11-08 |      |                 |              |       | skipped 3 x 56 g                            |
-| 12  | Lay's Sizzling Hot Potato Chips                  | 52.9 g  | 20      | -     | yes         | 2026-11-08 |      |                 |              |       | pack image spells "Sizzlin' Hot"            |
+| #   | Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart | Date       | Time  | Screenshot file                  | Era (family) | In final 10? | Note                                        |
+| --- | ------------------------------------------------ | ------- | ------- | ----- | ----------- | ---------- | ----- | -------------------------------- | ------------ | ------------ | ------------------------------------------- |
+| 1   | Parle Kismi Assorted Toffee                      | 245.5 g | 44      | 50    | yes         | 2026-11-08 | 21:49 | Screenshot_2026-11-08_214952.png |              | yes          | skipped 2 x 245.5 g                         |
+| 2   | Parle Poppins Candy                              | 100 g   | 17      | 30    | yes         | 2026-11-08 | 21:51 | Screenshot_2026-11-08_215157.png |              | yes          |                                             |
+| 3   | Parle Mango Bite Bigger Candy                    | 214.5 g | 48      | 60    | yes         | 2026-11-08 | 21:56 | Screenshot_2026-11-08_215610.png |              | yes          | page name has "Bigger"; skipped 2 x 214.5 g |
+| 4   | Hide & Seek Choco Chip Cookies                   | 100 g   | 29      | 30    | yes         | 2026-11-08 | 22:08 | Screenshot_2026-11-08_220820.png |              | yes          |                                             |
+| 5   | Parle Monaco Light Salty Classic Regular Biscuit | 185.6 g | 35      | -     | yes         | 2026-11-08 | 22:10 | Screenshot_2026-11-08_221036.png |              | yes          | skipped 2 x 185.6 g                         |
+| 6   | Lotte Choco Pie                                  | 168 g   | 88      | 99    | yes         | 2026-11-08 | 22:12 | Screenshot_2026-11-08_221212.png |              | yes          |                                             |
+| 7   | Pulse Golmol Imli Candy                          | 175 g   | 48      | 60    | yes         | 2026-11-08 | 22:14 | Screenshot_2026-11-08_221420.png |              | yes          |                                             |
+| 8   | Uncle Chipps Spicy Treat Potato Chips            | 53 g    | 20      | -     | yes         | 2026-11-08 | 22:15 | Screenshot_2026-11-08_221535.png |              | yes          | skipped 80 g and 3 x 80 g                   |
+| 9   | Haldiram's Nagpur Aloo Bhujia                    | 200 g   | 60      | -     | yes         | 2026-11-08 | 22:17 | Screenshot_2026-11-08_221726.png |              | yes          |                                             |
+| 10  | Kurkure Masala Munch Crisps                      | 75 g    | 20      | -     | yes         | 2026-11-08 | 22:18 | Screenshot_2026-11-08_221852.png |              | yes          | skipped 3 x 75 g                            |
 
-## Backups (checked the same way, not in the final 10 unless one fails)
+## Final 10 (picked 2026-11-08)
 
-| Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart |
-| ------------------------------------------------ | ------- | ------- | ----- | ----------- |
-| Haldiram's Takatak Chatpata Masala Stick Crisps  | 90 g    | 20      | 25    | yes         |
-| Parle Orange Bite Bigger - Orangee Jhatkaa Candy | 214.5 g | 48      | 60    | yes         |
-| Parle Rol a Cola Candy                           | 100 g   | 22      | 30    | yes         |
-| Kopiko Cappuccino Candy - Family Pack            | 140 g   | 43      | 47    | yes         |
-| Go Coco Orange Candy                             | 220 g   | 139     | 140   | yes         |
+- Rows 1 to 10 above.
+- Taste mix with my own labels: sweet 5 (Kismi, Poppins, Mango Bite, Hide & Seek, Choco Pie), spicy 3 (Uncle Chipps, Aloo Bhujia, Kurkure), salty 1 (Monaco), sour 1 (Pulse). Taste labels get fixed when I write products.json.
+- Dropped Bingo and Lay's: spicy had 5, and their page names differ from my shortlist.
+- To do: fill Era after asking family. I need at least 3 different decades. If not, swap with a backup.
+
+## Reserve and backups (verified the same way, not in the final 10)
+
+| Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart | Date       | Time  | Screenshot file                  | Why not in the final 10                         |
+| ------------------------------------------------ | ------- | ------- | ----- | ----------- | ---------- | ----- | -------------------------------- | ----------------------------------------------- |
+| Bingo Mad Angles Achaari Masti Crisps / Chips    | 56 g    | 19      | 20    | yes         | 2026-11-08 | 22:21 | Screenshot_2026-11-08_222154.png | page name has "Mad Angles"; spicy already has 3 |
+| Lay's Sizzling Hot Potato Chips                  | 52.9 g  | 20      | -     | yes         | 2026-11-08 | 22:24 | Screenshot_2026-11-08_222414.png | pack spells "Sizzlin'"; spicy already has 3     |
+| Haldiram's Takatak Chatpata Masala Stick Crisps  | 90 g    | 20      | 25    | yes         | 2026-11-08 | 22:20 | Screenshot_2026-11-08_222034.png | not on my shortlist                             |
+| Parle Orange Bite Bigger - Orangee Jhatkaa Candy | 214.5 g | 48      | 60    | yes         | 2026-11-08 | 21:58 | Screenshot_2026-11-08_215801.png | not on my shortlist; same line as Mango Bite    |
+| Parle Rol a Cola Candy                           | 100 g   | 22      | 30    | yes         | 2026-11-08 | 21:54 | Screenshot_2026-11-08_215404.png | not on my shortlist                             |
+| Kopiko Cappuccino Candy - Family Pack            | 140 g   | 43      | 47    | yes         | 2026-11-08 | 22:03 | Screenshot_2026-11-08_220350.png | not on my shortlist                             |
+| Go Coco Orange Candy                             | 220 g   | 139     | 140   | yes         | 2026-11-08 | 22:01 | Screenshot_2026-11-08_220103.png | not on my shortlist                             |
