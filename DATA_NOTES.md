@@ -35,12 +35,16 @@
 
 ## Reserve and backups (verified the same way, not in the final 10)
 
-| Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart | Date       | Time  | Screenshot file                  | Why not in the final 10                         |
-| ------------------------------------------------ | ------- | ------- | ----- | ----------- | ---------- | ----- | -------------------------------- | ----------------------------------------------- |
-| Bingo Mad Angles Achaari Masti Crisps / Chips    | 56 g    | 19      | 20    | yes         | 2026-11-08 | 22:21 | Screenshot 2026-11-08 222154.png | page name has "Mad Angles"; spicy already has 3 |
-| Lay's Sizzling Hot Potato Chips                  | 52.9 g  | 20      | -     | yes         | 2026-11-08 | 22:24 | Screenshot 2026-11-08 222414.png | pack spells "Sizzlin'"; spicy already has 3     |
-| Haldiram's Takatak Chatpata Masala Stick Crisps  | 90 g    | 20      | 25    | yes         | 2026-11-08 | 22:20 | Screenshot 2026-11-08 222034.png | not on my shortlist                             |
-| Parle Orange Bite Bigger - Orangee Jhatkaa Candy | 214.5 g | 48      | 60    | yes         | 2026-11-08 | 21:58 | Screenshot 2026-11-08 215801.png | not on my shortlist; same line as Mango Bite    |
-| Parle Rol a Cola Candy                           | 100 g   | 22      | 30    | yes         | 2026-11-08 | 21:54 | Screenshot 2026-11-08 215404.png | not on my shortlist                             |
-| Kopiko Cappuccino Candy - Family Pack            | 140 g   | 43      | 47    | yes         | 2026-11-08 | 22:03 | Screenshot 2026-11-08 220350.png | not on my shortlist                             |
-| Go Coco Orange Candy                             | 220 g   | 139     | 140   | yes         | 2026-11-08 | 22:01 | Screenshot 2026-11-08 220103.png | not on my shortlist                             |
+| Name on the page                                 | Pack    | Price ₹ | MRP ₹ | Add to cart | Date       | Time  | Screenshot file                  | Why not in the final 10                                                                       |
+| ------------------------------------------------ | ------- | ------- | ----- | ----------- | ---------- | ----- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| Bingo Mad Angles Achaari Masti Crisps / Chips    | 56 g    | 19      | 20    | yes         | 2026-11-08 | 22:21 | Screenshot 2026-11-08 222154.png | page name has "Mad Angles"; spicy already has 3                                               |
+| Lay's Sizzling Hot Potato Chips                  | 52.9 g  | 20      | -     | yes         | 2026-11-08 | 22:24 | Screenshot 2026-11-08 222414.png | pack spells "Sizzlin'"; spicy already has 3                                                   |
+| Haldiram's Takatak Chatpata Masala Stick Crisps  | 90 g    | 20      | 25    | yes         | 2026-11-08 | 22:20 | Screenshot 2026-11-08 222034.png | not on my shortlist                                                                           |
+| Parle Orange Bite Bigger - Orangee Jhatkaa Candy | 214.5 g | 48      | 60    | yes         | 2026-11-08 | 21:58 | Screenshot 2026-11-08 215801.png | not on my shortlist; same line as Mango Bite                                                  |
+| Parle Rol a Cola Candy                           | 100 g   | 22      | 30    | yes         | 2026-11-08 | 21:54 | Screenshot 2026-11-08 215404.png | not on my shortlist                                                                           |
+| Kopiko Cappuccino Candy - Family Pack            | 140 g   | 43      | 47    | yes         | 2026-11-08 | 22:03 | Screenshot 2026-11-08 220350.png | not on my shortlist                                                                           |
+| Go Coco Orange Candy                             | 220 g   | 139     | 140   | yes         | 2026-11-08 | 22:01 | Screenshot 2026-11-08 220103.png | not on my shortlist                                                                           |
+| Crax Mast Matar Green Peas Namkeen Snacks        | 171 g   | 43      | 55    | yes         | 2026-11-09 | 12:30 | Screenshot 2026-11-09 123043.png | maybe my "mutter" memory, not decided; skipped 2, 3 and 4 x 171 g                             |
+| GO DESi Popz Tangy Imli Lollipop Candy           | 8 pcs   | 49      | 50    | yes         | 2026-11-09 | 12:29 | Screenshot 2026-11-09 122942.png | closest I found to "chamach imli", but it is a lollipop, not a spoon; skipped 2 and 3 x 8 pcs |
+| Fruittella Strawberry Flavour Chewy Toffee       | 45 g    | 34      | 35    | yes         | 2026-11-09 | 12:27 | Screenshot 2026-11-09 122710.png | not on my shortlist; skipped 2 and 3 x 45 g                                                   |
+| Parle Mango Bite Bigger Candy                    | 214.5 g | 48      | 60    | yes         | 2026-11-08 | 21:56 | Screenshot 2026-11-08 215610.png | different product from Kaccha Mango Bite (same Parle Mango Bite line); skipped 2 x 214.5 g    |
