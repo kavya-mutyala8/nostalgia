@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "name": "Parle Kismi Assorted Toffee",
+    "brand": "Parle",
+    "price": 44,
+    "era": ["1990s", "2000s"],
+    "taste": "sweet",
+    "tags": ["toffee", "elaichi", "caramel"],
+    "story": "The distinct elaichi caramel flavor always reminds me of pocket money spent outside the school gate."
+  },
+  {
+    "id": 2,
+    "name": "Parle Poppins Candy",
+    "brand": "Parle",
+    "price": 17,
+    "era": ["1990s", "2000s"],
+    "taste": "sweet",
+    "tags": ["candy", "fruits", "colorful"],
+    "story": "We used to trade colors with friends to see who got the purple grape ones."
+  },
+  {
+    "id": 3,
+    "name": "Parle Mango Bite Bigger Candy",
+    "brand": "Parle",
+    "price": 48,
+    "era": ["1990s", "2000s"],
+    "taste": "sweet",
+    "tags": ["candy", "mango"],
+    "story": "It was the closest thing to eating a real raw mango during summer afternoons."
+  },
+  {
+    "id": 4,
+    "name": "Hide & Seek Choco Chip Cookies",
+    "brand": "Parle",
+    "price": 29,
+    "era": ["1990s", "2000s"],
+    "taste": "sweet",
+    "tags": ["cookies", "chocolate"],
+    "story": "Sneaking a few of these from the jar before dinner always felt like a minor heist."
+  },
+  {
+    "id": 5,
+    "name": "Parle Monaco Light Salty Classic Regular Biscuit",
+    "brand": "Parle",
+    "price": 35,
+    "era": ["1990s", "2000s"],
+    "taste": "salty",
+    "tags": ["biscuits", "crackers"],
+    "story": "My grandfather loved stacking these with a little bit of butter and masala on top."
+  },
+  {
+    "id": 6,
+    "name": "Lotte Choco Pie",
+    "brand": "Lotte",
+    "price": 88,
+    "era": ["2010s"],
+    "taste": "sweet",
+    "tags": ["pie", "chocolate", "marshmallow"],
+    "story": "Saving the marshmallow center for the very last bite was an absolute ritual."
+  },
+  {
+    "id": 7,
+    "name": "Pulse Golmol Imli Candy",
+    "brand": "Pulse",
+    "price": 48,
+    "era": ["2010s"],
+    "taste": "sour",
+    "tags": ["candy", "imli", "tangy"],
+    "story": "The sudden burst of sour powder inside always made our eyes water in the best way possible."
+  },
+  {
+    "id": 8,
+    "name": "Uncle Chipps Spicy Treat Potato Chips",
+    "brand": "Uncle Chipps",
+    "price": 20,
+    "era": ["1990s", "2000s"],
+    "taste": "spicy",
+    "tags": ["chips", "potato"],
+    "story": "These crinkle-cut chips were a staple birthday party snack back in school."
+  },
+  {
+    "id": 9,
+    "name": "Haldiram's Nagpur Aloo Bhujia",
+    "brand": "Haldiram's",
+    "price": 60,
+    "era": ["2000s", "2010s"],
+    "taste": "spicy",
+    "tags": ["namkeen", "sev", "potato"],
+    "story": "No family movie night was ever complete without a massive bowl of this bhujia on the coffee table."
+  },
+  {
+    "id": 10,
+    "name": "Kurkure Masala Munch Crisps",
+    "brand": "Kurkure",
+    "price": 20,
+    "era": ["2000s", "2010s"],
+    "taste": "spicy",
+    "tags": ["crisps", "masala", "crunchy"],
+    "story": "Licking the masala off our fingers after finishing a pack was practically mandatory."
+  }
+]
