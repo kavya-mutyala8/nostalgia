@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nostalgia | snack stop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+  </head>
+  <body data-page="nostalgia">
+    <div id="top"></div>
+
+    <main class="wrap page-n">
+      <p class="crumbs"><a href="index.html">Home</a> / Nostalgia</p>
+      <div class="n-head">
+        <div>
+          <p class="kick">The childhood snack club</p>
+          <h1>Good old snacks.<br />Great new memories.</h1>
+          <p class="muted">From pocket-money picks to tiffin-time trades.</p>
+        </div>
+        <div class="fast"><b>10 mins</b><small>To your happy place</small></div>
+      </div>
+
+      <section class="filters">
+        <div class="frow">
+          <p class="flabel">Pick an era</p>
+          <div class="chips">
+            <button class="chip on" type="button" data-era="all">
+              All eras
+            </button>
+            <button class="chip" type="button" data-era="1990s">1990s</button>
+            <button class="chip" type="button" data-era="2000s">2000s</button>
+            <button class="chip" type="button" data-era="2010s">2010s</button>
+          </div>
+        </div>
+        <div class="frow">
+          <p class="flabel">Find your flavour</p>
+          <div class="chips">
+            <button class="chip on" type="button" data-taste="all">All</button>
+            <button class="chip" type="button" data-taste="sweet">Sweet</button>
+            <button class="chip" type="button" data-taste="salty">Salty</button>
+            <button class="chip" type="button" data-taste="sour">Sour</button>
+            <button class="chip" type="button" data-taste="spicy">Spicy</button>
+          </div>
+        </div>
+        <div class="frow">
+          <p class="flabel">Pick a type</p>
+          <div class="chips" id="tagchips"></div>
+        </div>
+      </section>
+
+      <div class="sec-head">
+        <div>
+          <h2 class="sec" data-count>10 items</h2>
+          <p class="muted">A little throwback in every bite.</p>
+        </div>
+        <span class="see">Sort: Popular</span>
+      </div>
+
+      <section class="grid" data-products></section>
+
+      <div class="end">
+        <b>That&rsquo;s the whole memory box.</b>
+        <p class="muted">10 classics. Countless little flashbacks.</p>
+      </div>
+    </main>
+
+    <div id="foot"></div>
+
+    <a id="cartbar" href="#" hidden>
+      <div>
+        <b id="bar-total"></b><small>A little joy is ready to go</small>
+      </div>
+      <span class="bar-go">View cart &rsaquo;</span>
+    </a>
+
+    <script src="static/app.js"></script>
+  </body>
+</html>
