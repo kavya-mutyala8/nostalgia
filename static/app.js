@@ -1,0 +1,439 @@
+(function () {
+  const $ = (q) => document.querySelector(q);
+  const $$ = (q) => [...document.querySelectorAll(q)];
+  // el() builds elements with setAttribute and text nodes, so data is never parsed as HTML.
+  const el = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    e.append(...kids);
+    return e;
+  };
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const rs = (n) => "Rs " + n;
+  const colour = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d);
+  // Card colours, used in order because products.json has no colour fields.
+  const PALETTE = [
+    ["#FFD3C4", "#A63F2B"],
+    ["#DDD6F6", "#54408F"],
+    ["#FFE3A0", "#9A5E15"],
+    ["#D9E8E4", "#1E5A55"],
+    ["#F2DAC8", "#8A4A2A"],
+    ["#E8D8D2", "#6E4538"],
+    ["#DCE8B8", "#58701F"],
+    ["#D2E6CD", "#2F5D3A"],
+    ["#FFE0B0", "#9A5A12"],
+    ["#F8CCB5", "#A63F2B"],
+  ];
+
+  /* ---------- Header and footer (fixed markup, no data in it) ---------- */
+  const ic = (d) =>
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    d +
+    "</svg>";
+  const I = {
+    all: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    nostalgia:
+      '<circle cx="12" cy="12" r="4"/><path d="M8.5 8.5L4 6v4.5M15.5 15.5L20 18v-4.5"/>',
+    fresh: '<path d="M5 19C5 9 11 5 19 5c0 8-4 14-14 14zM5 19l8-8"/>',
+    snacks: '<path d="M8 4h8M8 20h8M9 4c0 5 6 5 6 8s-6 3-6 8"/>',
+    sweets:
+      '<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M6 9V6h12v3"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
+  };
+  const tabs = [
+    ["all", "All", "index.html"],
+    ["nostalgia", "Nostalgia", "nostalgia.html"],
+    ["fresh", "Fresh", "#"],
+    ["snacks", "Snacks", "#"],
+    ["sweets", "Sweets", "#"],
+  ];
+  const page = document.body.getAttribute("data-page");
+  if ($("#top")) {
+    $("#top").innerHTML =
+      '<header class="top"><div class="top-row wrap"><a class="logo" href="index.html">snack stop</a>' +
+      '<div class="deliver">' +
+      ic(I.bolt) +
+      "<div><b>Delivery in 10 mins</b><small>Home \u00b7 Indiranagar, Bengaluru</small></div></div>" +
+      '<label class="search">' +
+      ic(I.search) +
+      '<input id="search" type="search" placeholder="Search for imli candy" aria-label="Search snacks"></label>' +
+      '<a class="login" href="#">Login</a>' +
+      '<a class="cart" href="#" aria-label="Cart">' +
+      ic(I.cart) +
+      '<span class="cart-text">Cart</span><span class="badge" data-cart-count hidden>0</span></a>' +
+      '</div><nav class="tabs wrap" aria-label="Categories">' +
+      tabs
+        .map(
+          (t) =>
+            '<a href="' +
+            t[2] +
+            '"' +
+            (t[0] === page ? ' class="on" aria-current="page"' : "") +
+            ">" +
+            ic(I[t[0]]) +
+            "<span>" +
+            t[1] +
+            "</span></a>",
+        )
+        .join("") +
+      "</nav></header>";
+  }
+  if ($("#foot"))
+    $("#foot").innerHTML =
+      '<footer class="foot"><div class="wrap"><b>snack stop</b> \u00b7 A little joy, on the way.</div></footer>';
+
+  /* ---------- State ---------- */
+  const KEY = "ss-cart-v3";
+  let P = [];
+  let cart = {};
+  const f = { era: "", taste: "", tags: new Set(), q: "" };
+  const byId = (id) => P.find((p) => p.id === id);
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(cart));
+    } catch (e) {}
+  };
+
+  // Read the saved cart and drop anything invalid (unknown snack, 0, negative, not a number).
+  function loadCart() {
+    cart = {};
+    try {
+      const r = JSON.parse(localStorage.getItem(KEY));
+      if (r && typeof r === "object") {
+        for (const id in r) {
+          const n = Math.floor(Number(r[id]));
+          if (byId(id) && n > 0) cart[id] = Math.min(n, 99);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function setQty(id, q) {
+    if (!byId(id)) return;
+    q = Math.floor(Number(q));
+    if (q > 0) cart[id] = Math.min(q, 99);
+    else delete cart[id]; // 0, negative or NaN removes the snack
+    save();
+    $$("[data-ctrl]")
+      .filter((c) => c.dataset.ctrl === id)
+      .forEach((c) => c.replaceChildren(ctrl(byId(id))));
+    totals();
+    if (dlg.open) renderCart();
+  }
+
+  function totals() {
+    let n = 0,
+      t = 0;
+    for (const id in cart) {
+      n += cart[id];
+      t += cart[id] * byId(id).price;
+    }
+    $$("[data-cart-count]").forEach((e) => {
+      e.textContent = n;
+      e.hidden = !n;
+    });
+    if ($("#cartbar")) {
+      $("#cartbar").hidden = !n;
+      $("#bar-total").textContent =
+        n + (n === 1 ? " item" : " items") + " | " + rs(t);
+    }
+  }
+
+  /* ---------- Cards ---------- */
+  const mk = (id, d, text, label) =>
+    el(
+      "button",
+      { type: "button", "data-id": id, "data-d": d, "aria-label": label },
+      text,
+    );
+
+  function ctrl(p) {
+    const q = cart[p.id];
+    if (!q) {
+      const b = mk(p.id, "1", "+", "Add " + p.name);
+      b.className = "plus";
+      return b;
+    }
+    return el(
+      "div",
+      { class: "step" },
+      mk(p.id, "-1", "\u2212", "Remove one"),
+      el("span", {}, String(q)),
+      mk(p.id, "1", "+", "Add one"),
+    );
+  }
+
+  function card(p) {
+    const c = el(
+      "article",
+      { class: "card", "data-id": p.id },
+      el(
+        "div",
+        { class: "art" },
+        el("span", { class: "eta" }, "10 mins"),
+        el("b", { class: "num" }, String(P.indexOf(p) + 1).padStart(2, "0")),
+        el("span", { class: "lab" }, "Little joys"),
+        el("div", { class: "ctrl", "data-ctrl": p.id }, ctrl(p)),
+      ),
+      el("h3", {}, p.name),
+      el("p", { class: "brand" }, p.brand),
+      el("p", { class: "price" }, rs(p.price)),
+      el("p", { class: "meta" }, p.eraLabel + " \u00b7 " + cap(p.taste)),
+      el(
+        "div",
+        { class: "tags" },
+        ...p.tags.slice(0, 2).map((t) => el("span", { class: "tag" }, cap(t))),
+      ),
+      el("p", { class: "story" }, p.story),
+    ); // textContent only: <b>test</b> shows as plain text
+    c.style.setProperty("--bg", colour(p.bg, "#FFE3BF"));
+    c.style.setProperty("--fg", colour(p.fg, "#2B2118"));
+    return c;
+  }
+
+  const none = () =>
+    el(
+      "p",
+      { class: "empty" },
+      "Nothing found. Try fewer filters or a different word. ",
+      el(
+        "button",
+        { class: "chip", type: "button", "data-reset": "" },
+        "Clear filters",
+      ),
+    );
+
+  function draw() {
+    const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = P.filter(
+      (p) =>
+        (!f.era || p.eras.includes(f.era)) &&
+        (!f.taste || p.taste === f.taste) &&
+        (!f.tags.size || p.tags.some((t) => f.tags.has(t))) &&
+        words.every((w) =>
+          (p.name + " " + p.brand + " " + p.taste + " " + p.tags.join(" "))
+            .toLowerCase()
+            .includes(w),
+        ),
+    );
+    $$("[data-products]").forEach((box) =>
+      box.replaceChildren(...(list.length ? list.map(card) : [none()])),
+    );
+    $$("[data-count]").forEach((c) => {
+      c.textContent = list.length + (list.length === 1 ? " item" : " items");
+    });
+  }
+
+  function syncChips() {
+    $$("[data-era]").forEach((c) =>
+      c.classList.toggle("on", c.dataset.era === (f.era || "all")),
+    );
+    $$("[data-taste]").forEach((c) =>
+      c.classList.toggle("on", c.dataset.taste === (f.taste || "all")),
+    );
+    $$("[data-tag]").forEach((c) =>
+      c.classList.toggle("on", f.tags.has(c.dataset.tag)),
+    );
+  }
+
+  /* ---------- Cart dialog ---------- */
+  const dlg = el("dialog", { class: "cartdlg", "aria-label": "Your cart" });
+  document.body.append(dlg);
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+
+  function renderCart() {
+    const ids = Object.keys(cart);
+    let total = 0;
+    const rows = ids.map((id) => {
+      const p = byId(id),
+        q = cart[id];
+      total += p.price * q;
+      return el(
+        "li",
+        { class: "cd-row" },
+        el(
+          "div",
+          {},
+          el("b", {}, p.name),
+          el("small", {}, rs(p.price) + " each"),
+        ),
+        el(
+          "div",
+          { class: "step" },
+          mk(id, "-1", "\u2212", "Remove one"),
+          el("span", {}, String(q)),
+          mk(id, "1", "+", "Add one"),
+        ),
+        el("b", { class: "cd-line" }, rs(p.price * q)),
+        el(
+          "button",
+          {
+            class: "cd-rm",
+            type: "button",
+            "data-rm": id,
+            "aria-label": "Remove " + p.name,
+          },
+          "\u00d7",
+        ),
+      );
+    });
+    dlg.replaceChildren(
+      el(
+        "div",
+        { class: "cd-head" },
+        el("h2", {}, "Your cart"),
+        el(
+          "button",
+          {
+            class: "cd-x",
+            type: "button",
+            "data-close": "",
+            "aria-label": "Close cart",
+          },
+          "\u00d7",
+        ),
+      ),
+      ids.length
+        ? el("ul", { class: "cd-list" }, ...rows)
+        : el(
+            "p",
+            { class: "cd-empty" },
+            "Your cart is empty. Add a little joy.",
+          ),
+      ids.length
+        ? el(
+            "div",
+            { class: "cd-total" },
+            el("span", {}, "Total"),
+            el("b", {}, rs(total)),
+          )
+        : el("span"),
+    );
+  }
+
+  /* ---------- Events ---------- */
+  const box = $("#search");
+  if (box)
+    box.addEventListener("input", () => {
+      f.q = box.value;
+      draw();
+    });
+
+  document.addEventListener("click", (e) => {
+    if (!P.length) return;
+    const open = e.target.closest(".cart,#cartbar");
+    if (open) {
+      e.preventDefault();
+      renderCart();
+      dlg.showModal();
+      return;
+    }
+    if (e.target.closest("[data-close]")) {
+      dlg.close();
+      return;
+    }
+    const s = e.target.closest("[data-d]");
+    if (s) {
+      setQty(s.dataset.id, (cart[s.dataset.id] || 0) + Number(s.dataset.d));
+      return;
+    }
+    const r = e.target.closest("[data-rm]");
+    if (r) {
+      setQty(r.dataset.rm, 0);
+      return;
+    }
+    const c = e.target.closest(
+      "[data-era],[data-taste],[data-tag],[data-reset]",
+    );
+    if (!c) return;
+    const d = c.dataset;
+    if ("reset" in d) {
+      f.era = f.taste = f.q = "";
+      f.tags.clear();
+      if (box) box.value = "";
+    } else if (d.tag != null) {
+      f.tags.has(d.tag) ? f.tags.delete(d.tag) : f.tags.add(d.tag);
+    } else {
+      const k = d.era != null ? "era" : "taste";
+      f[k] = d[k] === "all" || f[k] === d[k] ? "" : d[k];
+    } // tap the selected chip again to switch it off
+    syncChips();
+    draw();
+  });
+
+  /* ---------- Load products.json ---------- */
+  const fail = () =>
+    $$("[data-products]").forEach((b) =>
+      b.replaceChildren(
+        el(
+          "p",
+          { class: "empty" },
+          "Couldn't load products.json. Open the site with Go Live (not by double-click) and keep products.json next to index.html.",
+        ),
+      ),
+    );
+
+  fetch("products.json")
+    .then((r) => {
+      if (!r.ok) throw new Error("bad response");
+      return r.json();
+    })
+    .then((d) => {
+      P = (Array.isArray(d) ? d : [])
+        .filter(
+          (p) =>
+            p &&
+            (typeof p.id === "string" || Number.isFinite(p.id)) &&
+            typeof p.name === "string" &&
+            Number.isFinite(p.price) &&
+            Array.isArray(p.era || p.eras) &&
+            Array.isArray(p.tags),
+        )
+        .map((p, i) => {
+          const eras = p.era || p.eras;
+          const pal = PALETTE[i % PALETTE.length];
+          return {
+            id: String(p.id),
+            name: p.name,
+            brand: String(p.brand || ""),
+            price: p.price,
+            eras: eras,
+            taste: String(p.taste || "").toLowerCase(),
+            tags: p.tags.map(String),
+            story: String(p.story || ""),
+            bg: p.bg || pal[0],
+            fg: p.fg || pal[1],
+            eraLabel:
+              p.eraLabel ||
+              (eras.length > 1
+                ? eras[0].slice(2) + "\u2013" + eras[eras.length - 1].slice(2)
+                : eras[0] || ""),
+          };
+        });
+      if (!P.length) throw new Error("no products");
+      loadCart();
+      if ($("#tagchips")) {
+        const all = P.flatMap((p) => p.tags);
+        const shared = [...new Set(all)].filter(
+          (t) => all.filter((x) => x === t).length > 1,
+        );
+        $("#tagchips").replaceChildren(
+          ...shared.map((t) =>
+            el(
+              "button",
+              { class: "chip", type: "button", "data-tag": t },
+              cap(t),
+            ),
+          ),
+        );
+      }
+      syncChips();
+      draw();
+      totals();
+    })
+    .catch(fail);
+})();
