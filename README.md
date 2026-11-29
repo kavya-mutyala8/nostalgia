@@ -103,5 +103,5 @@ I'm treating security as part of the project, not an afterthought.
 
 ## Author
 
-**Kavya Mutyala** · Vijayawada, India
+**Kavya Mutyala** · India
 [GitHub](https://github.com/kavya-mutyala8) · [LinkedIn](https://www.linkedin.com/in/kavya-mutyala)
