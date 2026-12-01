@@ -32,3 +32,26 @@ def test_empty_search_parameters(client):
     assert response.status_code == 200
     data = response.get_json()
     assert len(data) == 10
+
+def test_get_single_product_valid(client):
+    all_products = client.get("/api/products").get_json()
+    first_id = all_products[0]["id"]
+    
+    response = client.get(f"/api/products/{first_id}")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["id"] == first_id
+    assert "name" in data
+
+def test_filter_by_era_and_taste(client):
+    all_products = client.get("/api/products").get_json()
+    sample_era = all_products[0]["era"]
+    sample_taste = all_products[0]["taste"]
+
+    response = client.get(f"/api/products?era={sample_era}&taste={sample_taste}")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert len(data) >= 1
+    for item in data:
+        assert item["era"] == sample_era
+        assert item["taste"] == sample_taste
