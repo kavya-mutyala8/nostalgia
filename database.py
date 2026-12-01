@@ -36,13 +36,21 @@ def seed_database():
     cursor = conn.cursor()
     
     for p in products:
-        tags_str = json.dumps(p.get("tags", []))
+        tags_val = p.get("tags", [])
+        tags_str = json.dumps(tags_val) if isinstance(tags_val, list) else str(tags_val)
+
         cursor.execute("""
             INSERT OR REPLACE INTO products (id, name, brand, price, era, taste, tags, story)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            p["id"], p["name"], p["brand"], p["price"],
-            p["era"], p["taste"], tags_str, p["story"]
+            str(p["id"]),
+            str(p["name"]),
+            str(p["brand"]),
+            float(p["price"]),
+            str(p["era"]),
+            str(p["taste"]),
+            tags_str,
+            str(p["story"])
         ))
     
     conn.commit()
