@@ -4,10 +4,18 @@ import os
 
 DB_FILE = "nostalgia.db"
 
-def init_db():
+
+def get_db_connection():
     conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    conn = get_db_connection()
     cursor = conn.cursor()
-    
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS products (
             id TEXT PRIMARY KEY,
@@ -68,6 +76,7 @@ def init_db():
     conn.commit()
     conn.close()
 
+
 def seed_database():
     init_db()
     json_path = "products.json"
@@ -78,9 +87,9 @@ def seed_database():
     with open(json_path, "r", encoding="utf-8") as f:
         products = json.load(f)
 
-    conn = sqlite3.connect(DB_FILE)
+    conn = get_db_connection()
     cursor = conn.cursor()
-    
+
     for p in products:
         tags_val = p.get("tags", [])
         tags_str = json.dumps(tags_val) if isinstance(tags_val, list) else str(tags_val)
@@ -96,12 +105,13 @@ def seed_database():
             str(p["era"]),
             str(p["taste"]),
             tags_str,
-            str(p["story"])
+            str(p["story"]),
         ))
-    
+
     conn.commit()
     conn.close()
     print("Database 'nostalgia.db' seeded successfully with products.json data!")
+
 
 if __name__ == "__main__":
     seed_database()
