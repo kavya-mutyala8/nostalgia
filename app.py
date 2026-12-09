@@ -1,81 +1,315 @@
-from flask import Flask, jsonify, request, render_template, abort
-import sqlite3
-import json
 import os
+import json
+import sqlite3
+import datetime
+from functools import wraps
+from flask import Flask, jsonify, request, render_template, session
+from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
+from database import get_db_connection, init_db
 
-app = Flask(__name__)
-DB_FILE = "nostalgia.db"
+load_dotenv()
 
-def get_db_connection():
-    conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row
-    return conn
+app = Flask(__name__, template_folder=".", static_folder="static")
+app.secret_key = os.getenv("SECRET_KEY", "dev-nostalgia-secret-key-change-in-prod")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+init_db()
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "user_id" not in session:
+            return jsonify({"error": "Authentication required"}), 401
+        return f(*args, **kwargs)
+    return decorated
+
+
+def row_to_product(row):
+    item = dict(row)
+    try:
+        item["tags"] = json.loads(item["tags"])
+    except (TypeError, ValueError):
+        item["tags"] = []
+    return item
+
+
 
 @app.route("/")
-def index():
+def home():
     return render_template("index.html")
 
-@app.route("/nostalgia")
-def nostalgia():
-    return render_template("nostalgia.html")
+
 
 @app.route("/api/products", methods=["GET"])
 def get_products():
-    search = request.args.get("search", "").strip()
+    query = request.args.get("q", "").strip()
     era = request.args.get("era", "").strip()
     taste = request.args.get("taste", "").strip()
-    tag = request.args.get("tag", "").strip()
 
-    conn = get_db_connection()
-    query = "SELECT * FROM products WHERE 1=1"
+    sql = "SELECT * FROM products WHERE 1=1"
     params = []
 
-    if search:
-        query += " AND (name LIKE ? OR tags LIKE ?)"
-        params.extend([f"%{search}%", f"%{search}%"])
-    if era:
-        query += " AND era = ?"
-        params.append(era)
-    if taste:
-        query += " AND taste = ?"
-        params.append(taste)
-    if tag:
-        query += " AND tags LIKE ?"
-        params.append(f"%{tag}%")
+    if query:
+        like_term = f"%{query}%"
+        sql += " AND (name LIKE ? OR brand LIKE ? OR story LIKE ? OR tags LIKE ?)"
+        params.extend([like_term, like_term, like_term, like_term])
 
-    cursor = conn.cursor()
-    cursor.execute(query, params)
-    rows = cursor.fetchall()
+    if era:
+        sql += " AND era = ?"
+        params.append(era)
+
+    if taste:
+        sql += " AND taste = ?"
+        params.append(taste)
+
+    conn = get_db_connection()
+    rows = conn.execute(sql, params).fetchall()
     conn.close()
 
-    products = []
-    for row in rows:
-        p = dict(row)
-        try:
-            p["tags"] = json.loads(p["tags"])
-        except Exception:
-            p["tags"] = []
-        products.append(p)
+    return jsonify([row_to_product(r) for r in rows]), 200
 
-    return jsonify(products)
 
 @app.route("/api/products/<product_id>", methods=["GET"])
-def get_product(product_id):
+def get_single_product(product_id):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM products WHERE id = ?", (product_id,))
-    row = cursor.fetchone()
+    row = conn.execute("SELECT * FROM products WHERE id = ?", (product_id,)).fetchone()
     conn.close()
 
-    if not row:
+    if row is None:
         return jsonify({"error": "Product not found"}), 404
 
-    p = dict(row)
+    return jsonify(row_to_product(row)), 200
+
+
+
+@app.route("/api/register", methods=["POST"])
+def register():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+
+    if not username or not password:
+        return jsonify({"error": "Username and password are required"}), 400
+    if len(username) > 50 or len(password) > 128:
+        return jsonify({"error": "Input length exceeds maximum allowed"}), 400
+
+    pw_hash = generate_password_hash(password)
+    created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
     try:
-        p["tags"] = json.loads(p["tags"])
-    except Exception:
-        p["tags"] = []
-    return jsonify(p)
+        cursor.execute(
+            "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
+            (username, pw_hash, created_at),
+        )
+        conn.commit()
+        user_id = cursor.lastrowid
+    except sqlite3.IntegrityError:
+        conn.close()
+        return jsonify({"error": "Username already exists"}), 409
+    conn.close()
+
+    session["user_id"] = user_id
+    session["username"] = username
+    return jsonify({"message": "Registered successfully", "username": username}), 201
+
+
+@app.route("/api/login", methods=["POST"])
+def login():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip()
+    password = str(data.get("password", ""))
+
+    if not username or not password:
+        return jsonify({"error": "Username and password are required"}), 400
+    if len(username) > 50 or len(password) > 128:
+        return jsonify({"error": "Input length exceeds maximum allowed"}), 400
+
+    conn = get_db_connection()
+    user = conn.execute(
+        "SELECT id, username, password_hash FROM users WHERE username = ?",
+        (username,),
+    ).fetchone()
+    conn.close()
+
+    if not user or not check_password_hash(user["password_hash"], password):
+        return jsonify({"error": "Invalid username or password"}), 401
+
+    session["user_id"] = user["id"]
+    session["username"] = user["username"]
+    return jsonify({"message": "Logged in successfully", "username": user["username"]}), 200
+
+
+@app.route("/api/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return jsonify({"message": "Logged out"}), 200
+
+
+@app.route("/api/me", methods=["GET"])
+def current_user():
+    if "user_id" not in session:
+        return jsonify({"authenticated": False}), 200
+    return jsonify({
+        "authenticated": True,
+        "user_id": session["user_id"],
+        "username": session["username"],
+    }), 200
+
+
+
+@app.route("/api/cart", methods=["GET"])
+@login_required
+def get_cart():
+    user_id = session["user_id"]
+    conn = get_db_connection()
+    rows = conn.execute("""
+        SELECT c.product_id, c.quantity, p.name, p.brand, p.price, p.era
+        FROM cart_items c
+        JOIN products p ON c.product_id = p.id
+        WHERE c.user_id = ?
+    """, (user_id,)).fetchall()
+    conn.close()
+
+    items = []
+    total = 0.0
+    for r in rows:
+        item = dict(r)
+        item["subtotal"] = round(item["price"] * item["quantity"], 2)
+        total += item["subtotal"]
+        items.append(item)
+
+    return jsonify({"items": items, "total": round(total, 2)}), 200
+
+
+@app.route("/api/cart", methods=["POST"])
+@login_required
+def add_to_cart():
+    user_id = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    product_id = str(data.get("product_id", "")).strip()
+    quantity = data.get("quantity", 1)
+
+    if not product_id:
+        return jsonify({"error": "product_id is required"}), 400
+    if type(quantity) is not int or quantity < 1 or quantity > 99:
+        return jsonify({"error": "quantity must be an integer between 1 and 99"}), 400
+
+    conn = get_db_connection()
+    product = conn.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone()
+    if not product:
+        conn.close()
+        return jsonify({"error": "Product not found"}), 404
+
+    conn.execute("""
+        INSERT INTO cart_items (user_id, product_id, quantity)
+        VALUES (?, ?, ?)
+        ON CONFLICT(user_id, product_id) DO UPDATE SET
+        quantity = cart_items.quantity + excluded.quantity
+    """, (user_id, product_id, quantity))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"message": "Added to cart", "product_id": product_id}), 200
+
+
+@app.route("/api/cart/<product_id>", methods=["DELETE"])
+@login_required
+def remove_from_cart(product_id):
+    user_id = session["user_id"]
+    conn = get_db_connection()
+    conn.execute(
+        "DELETE FROM cart_items WHERE user_id = ? AND product_id = ?",
+        (user_id, product_id),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"message": "Item removed"}), 200
+
+
+
+@app.route("/api/orders", methods=["POST"])
+@login_required
+def place_order():
+    user_id = session["user_id"]
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        cart_rows = cursor.execute("""
+            SELECT c.product_id, c.quantity, p.price
+            FROM cart_items c
+            JOIN products p ON c.product_id = p.id
+            WHERE c.user_id = ?
+        """, (user_id,)).fetchall()
+
+        if not cart_rows:
+            conn.close()
+            return jsonify({"error": "Cart is empty"}), 400
+
+        total_amount = round(sum(r["price"] * r["quantity"] for r in cart_rows), 2)
+        created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+        cursor.execute(
+            "INSERT INTO orders (user_id, total_amount, status, created_at) VALUES (?, ?, 'placed', ?)",
+            (user_id, total_amount, created_at),
+        )
+        order_id = cursor.lastrowid
+
+        for r in cart_rows:
+            cursor.execute("""
+                INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase)
+                VALUES (?, ?, ?, ?)
+            """, (order_id, r["product_id"], r["quantity"], r["price"]))
+
+        cursor.execute("DELETE FROM cart_items WHERE user_id = ?", (user_id,))
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        conn.close()
+        return jsonify({"error": "Failed to place order"}), 500
+
+    conn.close()
+    return jsonify({
+        "message": "Order placed successfully",
+        "order_id": order_id,
+        "status": "placed",
+        "total_amount": total_amount,
+    }), 201
+
+
+@app.route("/api/orders", methods=["GET"])
+@login_required
+def get_order_history():
+    user_id = session["user_id"]
+    conn = get_db_connection()
+
+    orders_rows = conn.execute(
+        "SELECT id, total_amount, status, created_at FROM orders WHERE user_id = ? ORDER BY id DESC",
+        (user_id,),
+    ).fetchall()
+
+    orders = []
+    for o in orders_rows:
+        order_dict = dict(o)
+        items_rows = conn.execute("""
+            SELECT oi.product_id, p.name, oi.quantity, oi.price_at_purchase
+            FROM order_items oi
+            JOIN products p ON oi.product_id = p.id
+            WHERE oi.order_id = ?
+        """, (o["id"],)).fetchall()
+        order_dict["items"] = [dict(i) for i in items_rows]
+        orders.append(order_dict)
+
+    conn.close()
+    return jsonify({"orders": orders}), 200
+
 
 if __name__ == "__main__":
     app.run(debug=True)
