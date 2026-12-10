@@ -6,7 +6,7 @@ from functools import wraps
 from flask import Flask, jsonify, request, render_template, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-from database import get_db_connection, init_db
+from database import get_db_connection, init_db, get_user_order_by_id
 
 load_dotenv()
 
@@ -18,6 +18,8 @@ app.config.update(
 )
 
 init_db()
+
+TRACKING_STEPS = ["placed", "packed", "out_for_delivery", "delivered"]
 
 
 def login_required(f):
@@ -309,6 +311,33 @@ def get_order_history():
 
     conn.close()
     return jsonify({"orders": orders}), 200
+
+
+
+@app.route("/orders/<int:order_id>/track", methods=["GET"])
+@login_required
+def track_order_page(order_id):
+    order = get_user_order_by_id(order_id, session["user_id"])
+    if not order:
+        return render_template("track.html", error="Order not found", order=None), 404
+    return render_template("track.html", order=order, error=None), 200
+
+
+@app.route("/api/orders/<int:order_id>", methods=["GET"])
+@login_required
+def get_single_order_status(order_id):
+    order = get_user_order_by_id(order_id, session["user_id"])
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    normalized_status = order["status"].lower().replace(" ", "_")
+    step_index = TRACKING_STEPS.index(normalized_status) if normalized_status in TRACKING_STEPS else 0
+
+    return jsonify({
+        "order": order,
+        "steps": TRACKING_STEPS,
+        "current_step_index": step_index,
+    }), 200
 
 
 if __name__ == "__main__":
