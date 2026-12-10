@@ -872,11 +872,69 @@ button {
   font-size: 18px;
   font-weight: 600;
 }
-/* Longer stories: show 2 lines instead of 1 */
 .story {
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+.tracking-container {
+  max-width: 720px;
+  margin: 2.5rem auto;
+  padding: 1.5rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tracking-card,
+.tracking-error {
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 1.75rem;
+  background: #fff;
+}
+
+.progress-stepper {
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0;
+  gap: 0.5rem;
+}
+
+.progress-stepper .step {
+  flex: 1;
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-weight: 500;
+  border: 2px solid transparent;
+}
+
+.progress-stepper .step.completed {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #10b981;
+}
+
+.progress-stepper .step.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #3b82f6;
+  font-weight: 700;
+}
+
+.step-dot {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
 }
