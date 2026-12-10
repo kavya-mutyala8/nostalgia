@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Track Order - Nostalgia</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="tracking-container">
+      <a href="/" class="back-link">&larr; Back to Nostalgia Store</a>
+
+      {% if error %}
+      <section class="tracking-error">
+        <h1>Order Not Found</h1>
+        <p>This order does not exist or belongs to another account.</p>
+      </section>
+      {% else %}
+      <section
+        class="tracking-card"
+        data-order-id="{{ order.id }}"
+        data-status="{{ order.status }}"
+      >
+        <h1>Order #{{ order.id }} Tracking</h1>
+        <p class="order-meta">
+          Placed on {{ order.created_at }} &bull; Total: ₹{{
+          "%.2f"|format(order.total_amount) }}
+        </p>
+
+        <ol class="progress-stepper" id="progress-stepper">
+          <li class="step" data-step="placed">
+            <span class="step-dot">1</span>
+            <span class="step-label">Placed</span>
+          </li>
+          <li class="step" data-step="packed">
+            <span class="step-dot">2</span>
+            <span class="step-label">Packed</span>
+          </li>
+          <li class="step" data-step="out_for_delivery">
+            <span class="step-dot">3</span>
+            <span class="step-label">Out for delivery</span>
+          </li>
+          <li class="step" data-step="delivered">
+            <span class="step-dot">4</span>
+            <span class="step-label">Delivered</span>
+          </li>
+        </ol>
+
+        <div class="tracking-items">
+          <h2>Items in this Order</h2>
+          <ul>
+            {% for item in order['items'] %}
+            <li>
+              {{ item.name }} &times; {{ item.quantity }} — ₹{{
+              "%.2f"|format(item.price_at_purchase * item.quantity) }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </section>
+      {% endif %}
+    </main>
+
+    <script src="/static/track.js"></script>
+  </body>
+</html>
