@@ -77,6 +77,31 @@ def init_db():
     conn.close()
 
 
+def get_user_order_by_id(order_id, user_id):
+    """N6: Fetch a single order and its items only if it belongs to user_id."""
+    conn = get_db_connection()
+    order = conn.execute(
+        "SELECT id, user_id, total_amount, status, created_at FROM orders WHERE id = ? AND user_id = ?",
+        (order_id, user_id),
+    ).fetchone()
+
+    if not order:
+        conn.close()
+        return None
+
+    items = conn.execute("""
+        SELECT oi.product_id, p.name, oi.quantity, oi.price_at_purchase
+        FROM order_items oi
+        JOIN products p ON oi.product_id = p.id
+        WHERE oi.order_id = ?
+    """, (order_id,)).fetchall()
+    conn.close()
+
+    order_dict = dict(order)
+    order_dict["items"] = [dict(i) for i in items]
+    return order_dict
+
+
 def seed_database():
     init_db()
     json_path = "products.json"
