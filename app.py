@@ -1,4 +1,5 @@
 import os
+import time
 import json
 import sqlite3
 import datetime
@@ -20,6 +21,34 @@ app.config.update(
 init_db()
 
 TRACKING_STEPS = ["placed", "packed", "out_for_delivery", "delivered"]
+
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_SECONDS = 300
+FAILED_LOGINS = {}  
+
+
+def is_login_locked(username: str) -> bool:
+    record = FAILED_LOGINS.get(username.lower())
+    if not record:
+        return False
+    if record["locked_until"] > time.time():
+        return True
+    if record["locked_until"] != 0:
+        FAILED_LOGINS.pop(username.lower(), None)
+    return False
+
+
+def record_failed_login(username: str):
+    key = username.lower()
+    record = FAILED_LOGINS.get(key, {"count": 0, "locked_until": 0.0})
+    record["count"] += 1
+    if record["count"] >= MAX_LOGIN_ATTEMPTS:
+        record["locked_until"] = time.time() + LOCKOUT_SECONDS
+    FAILED_LOGINS[key] = record
+
+
+def clear_failed_logins(username: str):
+    FAILED_LOGINS.pop(username.lower(), None)
 
 
 def login_required(f):
@@ -53,6 +82,9 @@ def get_products():
     era = request.args.get("era", "").strip()
     taste = request.args.get("taste", "").strip()
 
+    if len(query) > 100 or len(era) > 50 or len(taste) > 50:
+        return jsonify({"error": "Filter input exceeds maximum length"}), 400
+
     sql = "SELECT * FROM products WHERE 1=1"
     params = []
 
@@ -78,6 +110,9 @@ def get_products():
 
 @app.route("/api/products/<product_id>", methods=["GET"])
 def get_single_product(product_id):
+    if len(product_id) > 64:
+        return jsonify({"error": "Invalid product ID"}), 400
+
     conn = get_db_connection()
     row = conn.execute("SELECT * FROM products WHERE id = ?", (product_id,)).fetchone()
     conn.close()
@@ -91,14 +126,23 @@ def get_single_product(product_id):
 
 @app.route("/api/register", methods=["POST"])
 def register():
-    data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip()
-    password = str(data.get("password", ""))
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON payload"}), 400
 
+    username = data.get("username", "")
+    password = data.get("password", "")
+
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({"error": "Username and password must be strings"}), 400
+
+    username = username.strip()
     if not username or not password:
         return jsonify({"error": "Username and password are required"}), 400
-    if len(username) > 50 or len(password) > 128:
-        return jsonify({"error": "Input length exceeds maximum allowed"}), 400
+    if len(username) < 3 or len(username) > 50:
+        return jsonify({"error": "Username must be between 3 and 50 characters"}), 400
+    if len(password) < 6 or len(password) > 128:
+        return jsonify({"error": "Password must be between 6 and 128 characters"}), 400
 
     pw_hash = generate_password_hash(password)
     created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -124,14 +168,24 @@ def register():
 
 @app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip()
-    password = str(data.get("password", ""))
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON payload"}), 400
 
+    username = data.get("username", "")
+    password = data.get("password", "")
+
+    if not isinstance(username, str) or not isinstance(password, str):
+        return jsonify({"error": "Username and password must be strings"}), 400
+
+    username = username.strip()
     if not username or not password:
         return jsonify({"error": "Username and password are required"}), 400
     if len(username) > 50 or len(password) > 128:
         return jsonify({"error": "Input length exceeds maximum allowed"}), 400
+
+    if is_login_locked(username):
+        return jsonify({"error": "Too many failed login attempts. Try again later."}), 429
 
     conn = get_db_connection()
     user = conn.execute(
@@ -141,8 +195,12 @@ def login():
     conn.close()
 
     if not user or not check_password_hash(user["password_hash"], password):
+        record_failed_login(username)
+        if is_login_locked(username):
+            return jsonify({"error": "Too many failed login attempts. Try again later."}), 429
         return jsonify({"error": "Invalid username or password"}), 401
 
+    clear_failed_logins(username)
     session["user_id"] = user["id"]
     session["username"] = user["username"]
     return jsonify({"message": "Logged in successfully", "username": user["username"]}), 200
@@ -194,12 +252,17 @@ def get_cart():
 @login_required
 def add_to_cart():
     user_id = session["user_id"]
-    data = request.get_json(silent=True) or {}
-    product_id = str(data.get("product_id", "")).strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON payload"}), 400
+
+    product_id = data.get("product_id", "")
     quantity = data.get("quantity", 1)
 
-    if not product_id:
-        return jsonify({"error": "product_id is required"}), 400
+    if not isinstance(product_id, str) or not product_id.strip() or len(product_id) > 64:
+        return jsonify({"error": "Invalid product_id"}), 400
+    product_id = product_id.strip()
+
     if type(quantity) is not int or quantity < 1 or quantity > 99:
         return jsonify({"error": "quantity must be an integer between 1 and 99"}), 400
 
@@ -224,6 +287,9 @@ def add_to_cart():
 @app.route("/api/cart/<product_id>", methods=["DELETE"])
 @login_required
 def remove_from_cart(product_id):
+    if len(product_id) > 64:
+        return jsonify({"error": "Invalid product_id"}), 400
+
     user_id = session["user_id"]
     conn = get_db_connection()
     conn.execute(
