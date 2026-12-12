@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import json
 import sqlite3
@@ -7,7 +8,12 @@ from functools import wraps
 from flask import Flask, jsonify, request, render_template, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
-from database import get_db_connection, init_db, get_user_order_by_id
+from database import (
+    get_db_connection,
+    init_db,
+    get_user_order_by_id,
+    get_availability_by_pincode,
+)
 
 load_dotenv()
 
@@ -21,10 +27,11 @@ app.config.update(
 init_db()
 
 TRACKING_STEPS = ["placed", "packed", "out_for_delivery", "delivered"]
+PINCODE_REGEX = re.compile(r"^[0-9]{6}$")
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_SECONDS = 300
-FAILED_LOGINS = {}  
+FAILED_LOGINS = {}
 
 
 def is_login_locked(username: str) -> bool:
@@ -67,6 +74,11 @@ def row_to_product(row):
     except (TypeError, ValueError):
         item["tags"] = []
     return item
+
+
+def is_valid_pincode(pincode) -> bool:
+    """N8: Must be a string of exactly 6 ASCII digits, no spaces or letters."""
+    return isinstance(pincode, str) and bool(PINCODE_REGEX.fullmatch(pincode))
 
 
 
@@ -121,6 +133,33 @@ def get_single_product(product_id):
         return jsonify({"error": "Product not found"}), 404
 
     return jsonify(row_to_product(row)), 200
+
+
+
+@app.route("/api/availability", methods=["GET"])
+@app.route("/api/availability/<path:pincode>", methods=["GET"])
+def check_pincode_availability(pincode=None):
+    if pincode is None:
+        pincode = request.args.get("pincode", "")
+
+    if not is_valid_pincode(pincode):
+        return jsonify({"error": "Pincode must be exactly 6 digits (numbers only)"}), 400
+
+    result = get_availability_by_pincode(pincode)
+    if result is None:
+        return jsonify({
+            "pincode": pincode,
+            "deliverable": False,
+            "message": "We don't deliver here yet",
+            "products": [],
+        }), 404
+
+    return jsonify({
+        "pincode": result["pincode"],
+        "deliverable": True,
+        "store": result["store"],
+        "products": result["products"],
+    }), 200
 
 
 
