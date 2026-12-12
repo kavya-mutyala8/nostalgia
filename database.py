@@ -73,12 +73,37 @@ def init_db():
         )
     """)
 
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS stores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS store_pincodes (
+            pincode TEXT PRIMARY KEY,
+            store_id INTEGER NOT NULL,
+            FOREIGN KEY (store_id) REFERENCES stores(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS inventory (
+            store_id INTEGER NOT NULL,
+            product_id TEXT NOT NULL,
+            in_stock INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (store_id, product_id),
+            FOREIGN KEY (store_id) REFERENCES stores(id),
+            FOREIGN KEY (product_id) REFERENCES products(id)
+        )
+    """)
+
     conn.commit()
     conn.close()
 
 
 def get_user_order_by_id(order_id, user_id):
-    """N6: Fetch a single order and its items only if it belongs to user_id."""
     conn = get_db_connection()
     order = conn.execute(
         "SELECT id, user_id, total_amount, status, created_at FROM orders WHERE id = ? AND user_id = ?",
@@ -102,6 +127,88 @@ def get_user_order_by_id(order_id, user_id):
     return order_dict
 
 
+def get_availability_by_pincode(pincode):
+    conn = get_db_connection()
+    store_row = conn.execute("""
+        SELECT s.id, s.name
+        FROM store_pincodes sp
+        JOIN stores s ON sp.store_id = s.id
+        WHERE sp.pincode = ?
+    """, (pincode,)).fetchone()
+
+    if not store_row:
+        conn.close()
+        return None
+
+    product_rows = conn.execute("""
+        SELECT p.id, p.name, p.brand, p.price, p.era, p.taste, p.tags, p.story, i.in_stock
+        FROM inventory i
+        JOIN products p ON i.product_id = p.id
+        WHERE i.store_id = ? AND i.in_stock = 1
+    """, (store_row["id"],)).fetchall()
+    conn.close()
+
+    products = []
+    for r in product_rows:
+        item = dict(r)
+        try:
+            item["tags"] = json.loads(item["tags"])
+        except (TypeError, ValueError):
+            item["tags"] = []
+        products.append(item)
+
+    return {
+        "pincode": pincode,
+        "store": {"id": store_row["id"], "name": store_row["name"]},
+        "products": products,
+    }
+
+
+def seed_dark_stores(conn, product_ids):
+    """N8: Seed simulated dark stores for Mumbai, Delhi, and Vijayawada."""
+    cursor = conn.cursor()
+
+    stores_config = [
+        ("Mumbai Dark Store - Bandra", ["400001", "400050"]),
+        ("Delhi Dark Store - Connaught Place", ["110001", "110016"]),
+        ("Vijayawada Dark Store - Benz Circle", ["520001", "520010"]),
+        ("Empty Test Dark Store", ["999999"]),
+    ]
+
+    store_ids = {}
+    for store_name, pincodes in stores_config:
+        cursor.execute("INSERT OR IGNORE INTO stores (name) VALUES (?)", (store_name,))
+        row = cursor.execute("SELECT id FROM stores WHERE name = ?", (store_name,)).fetchone()
+        sid = row["id"]
+        store_ids[store_name] = sid
+
+        for pc in pincodes:
+            cursor.execute(
+                "INSERT OR REPLACE INTO store_pincodes (pincode, store_id) VALUES (?, ?)",
+                (pc, sid),
+            )
+
+    for idx, pid in enumerate(product_ids):
+        cursor.execute(
+            "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
+            (store_ids["Mumbai Dark Store - Bandra"], pid, 1),
+        )
+        delhi_stock = 0 if idx % 5 == 4 else 1
+        cursor.execute(
+            "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
+            (store_ids["Delhi Dark Store - Connaught Place"], pid, delhi_stock),
+        )
+        vja_stock = 1 if idx % 2 == 0 else 0
+        cursor.execute(
+            "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
+            (store_ids["Vijayawada Dark Store - Benz Circle"], pid, vja_stock),
+        )
+        cursor.execute(
+            "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
+            (store_ids["Empty Test Dark Store"], pid, 0),
+        )
+
+
 def seed_database():
     init_db()
     json_path = "products.json"
@@ -115,7 +222,10 @@ def seed_database():
     conn = get_db_connection()
     cursor = conn.cursor()
 
+    product_ids = []
     for p in products:
+        pid = str(p["id"])
+        product_ids.append(pid)
         tags_val = p.get("tags", [])
         tags_str = json.dumps(tags_val) if isinstance(tags_val, list) else str(tags_val)
 
@@ -123,7 +233,7 @@ def seed_database():
             INSERT OR REPLACE INTO products (id, name, brand, price, era, taste, tags, story)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            str(p["id"]),
+            pid,
             str(p["name"]),
             str(p["brand"]),
             float(p["price"]),
@@ -133,9 +243,10 @@ def seed_database():
             str(p["story"]),
         ))
 
+    seed_dark_stores(conn, product_ids)
     conn.commit()
     conn.close()
-    print("Database 'nostalgia.db' seeded successfully with products.json data!")
+    print("Database 'nostalgia.db' seeded successfully with products and simulated dark stores!")
 
 
 if __name__ == "__main__":
