@@ -432,7 +432,12 @@ def get_single_order_status(order_id):
         return jsonify({"error": "Order not found"}), 404
 
     normalized_status = order["status"].lower().replace(" ", "_")
-    step_index = TRACKING_STEPS.index(normalized_status) if normalized_status in TRACKING_STEPS else 0
+    if normalized_status == "paid":
+        step_index = 0
+    elif normalized_status in TRACKING_STEPS:
+        step_index = TRACKING_STEPS.index(normalized_status)
+    else:
+        step_index = 0
 
     return jsonify({
         "order": order,
