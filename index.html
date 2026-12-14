@@ -87,6 +87,24 @@
           </div>
           <a class="see" href="nostalgia.html">See all &rsaquo;</a>
         </div>
+
+        <section class="pincode-bar" aria-label="Delivery Pincode Check">
+          <form id="pincode-form" class="pincode-form">
+            <label for="pincode-input">Check Delivery (Simulated):</label>
+            <input
+              type="text"
+              id="pincode-input"
+              name="pincode"
+              maxlength="6"
+              placeholder="e.g. 400001, 110001, 520001"
+              autocomplete="postal-code"
+            />
+            <button type="submit">Check</button>
+            <button type="button" id="pincode-reset-btn">Show All</button>
+          </form>
+          <p id="pincode-status" class="pincode-status" role="status"></p>
+        </section>
+
         <div class="chips" style="margin: 16px 0">
           <button class="chip on" type="button" data-era="all">All eras</button>
           <button class="chip" type="button" data-era="1990s">1990s</button>
@@ -107,5 +125,6 @@
 
     <div id="foot"></div>
     <script src="static/app.js"></script>
+    <script src="static/pincode.js"></script>
   </body>
 </html>
