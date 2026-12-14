@@ -1,7 +1,6 @@
 (function () {
   const $ = (q) => document.querySelector(q);
   const $$ = (q) => [...document.querySelectorAll(q)];
-  // el() builds elements with setAttribute and text nodes, so data is never parsed as HTML.
   const el = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
     for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
@@ -11,7 +10,6 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const rs = (n) => "Rs " + n;
   const colour = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d);
-  // Card colours, used in order because products.json has no colour fields.
   const PALETTE = [
     ["#FFD3C4", "#A63F2B"],
     ["#DDD6F6", "#54408F"],
@@ -40,7 +38,7 @@
       '<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M6 9V6h12v3"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
+    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 0 0 0 2-1.5L21 8H6"/>',
   };
   const tabs = [
     ["all", "All", "index.html"],
@@ -84,7 +82,6 @@
     $("#foot").innerHTML =
       '<footer class="foot"><div class="wrap"><b>snack stop</b> \u00b7 A little joy, on the way.</div></footer>';
 
-  /* ---------- State ---------- */
   const KEY = "ss-cart-v3";
   let P = [];
   let cart = {};
@@ -96,7 +93,6 @@
     } catch (e) {}
   };
 
-  // Read the saved cart and drop anything invalid (unknown snack, 0, negative, not a number).
   function loadCart() {
     cart = {};
     try {
@@ -141,7 +137,6 @@
     }
   }
 
-  /* ---------- Cards ---------- */
   const mk = (id, d, text, label) =>
     el(
       "button",
@@ -187,7 +182,7 @@
         ...p.tags.slice(0, 2).map((t) => el("span", { class: "tag" }, cap(t))),
       ),
       el("p", { class: "story" }, p.story),
-    ); // textContent only: <b>test</b> shows as plain text
+    );
     c.style.setProperty("--bg", colour(p.bg, "#FFE3BF"));
     c.style.setProperty("--fg", colour(p.fg, "#2B2118"));
     return c;
@@ -238,7 +233,6 @@
     );
   }
 
-  /* ---------- Cart dialog ---------- */
   const dlg = el("dialog", { class: "cartdlg", "aria-label": "Your cart" });
   document.body.append(dlg);
   dlg.addEventListener("click", (e) => {
@@ -315,7 +309,6 @@
     );
   }
 
-  /* ---------- Events ---------- */
   const box = $("#search");
   if (box)
     box.addEventListener("input", () => {
@@ -365,7 +358,6 @@
     draw();
   });
 
-  /* ---------- Load products.json ---------- */
   const fail = () =>
     $$("[data-products]").forEach((b) =>
       b.replaceChildren(

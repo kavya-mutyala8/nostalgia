@@ -6,9 +6,12 @@ import json
 import sqlite3
 import datetime
 from functools import wraps
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request, render_template, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from dotenv import load_dotenv
+
+load_dotenv()
+
 from database import (
     get_db_connection,
     init_db,
@@ -16,8 +19,6 @@ from database import (
     get_availability_by_pincode,
     apply_order_status_transition,
 )
-
-load_dotenv()
 
 app = Flask(__name__, template_folder=".", static_folder="static")
 app.secret_key = os.getenv("SECRET_KEY", "dev-nostalgia-secret-key-change-in-prod")
@@ -29,7 +30,7 @@ app.config.update(
 
 init_db()
 
-TRACKING_STEPS = ["placed", "paid", "packed", "out_for_delivery", "delivered"]
+TRACKING_STEPS = ["placed", "packed", "out_for_delivery", "delivered"]
 PINCODE_REGEX = re.compile(r"^[0-9]{6}$")
 
 MAX_LOGIN_ATTEMPTS = 5
