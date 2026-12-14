@@ -1,109 +1,106 @@
 # Nostalgia
 
-A quick-commerce section for childhood snacks sold in India. You can browse 10 snacks, search and filter them, read a short story about each one, add them to a server-side cart, track orders, and check simulated dark-store pincode availability. It is a portfolio project that I built stage by stage to learn full-stack development and web security.
+A quick-commerce storefront for childhood snacks sold in India, built stage by stage to learn full-stack development and web security.
+
+Users can browse 10 snacks, search and filter by era or taste, read a short story about each one, add them to a server-side cart, place orders, track order progress, and check simulated dark-store pincode availability. It pairs with [webhook-inbox](https://github.com/kavya-mutyala8/webhook-inbox), which verifies signed incoming webhook events and forwards authenticated status transitions to Nostalgia.
 
 > **Not affiliated with Swiggy, Blinkit, Zepto or any other company.** Stores, stock and availability in this project are simulated.
 
+**Demo:** not deployed. It runs locally in about a minute (see [How to run](#how-to-run)).
+
+**Tech stack:** Python · Flask · SQLite · Werkzeug · pytest
+
 ## The idea
 
-Quick-commerce apps are great for groceries, but they have no place for the snacks many of us grew up with. Nostalgia adds a "Nostalgia" section to a q-commerce app. You tap it in the navbar, see snacks by era and taste, check delivery availability by 6-digit pincode, and place tracked orders.
+Quick-commerce apps are great for groceries, but they have no place for the snacks many of us grew up with. Nostalgia adds a "Nostalgia" section to a q-commerce app: you tap it in the navbar, browse snacks by era and taste, check delivery availability by 6-digit pincode, and place tracked orders.
 
-## Status
+## Security design
 
-**Front end & Backend (v1): done.**
+| Protection                            | How it works                                                                                                                                                |
+| :------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session & secret handling             | Requires `SECRET_KEY` from the environment (no hardcoded fallback) and sets `HttpOnly` and `SameSite=Lax` flags on session cookies.                         |
+| Internal webhook auth                 | `POST /internal/order-status` requires `INTERNAL_API_SECRET` and validates `X-Internal-Secret` in constant time (`hmac.compare_digest`).                    |
+| Brute-force protection                | Tracks failed login attempts and locks accounts temporarily after repeated failures (`429`).                                                                |
+| Access & state control                | Enforces authentication on cart/order routes, isolates order history by user ID, and validates order state transitions in SQLite.                           |
+| XSS & injection safety                | Renders story text with `textContent` and Jinja2 auto-escaping (so HTML like `<b>test</b>` stays plain text), using parameterized SQL queries throughout.   |
+| Input validation & checkout integrity | Validates 6-digit numeric pincodes, product/cart inputs, and JSON payloads, while computing order totals from server-side prices rather than browser input. |
 
-| Stage | What                                               | Status  |
-| ----- | -------------------------------------------------- | ------- |
-| N1    | Snack research, `products.json` and a data checker | ✅ Done |
-| N2    | Static pages: home, nostalgia, responsive grid     | ✅ Done |
-| N3    | JavaScript: filters, search, cart                  | ✅ Done |
-| N4    | Flask backend and SQLite                           | ✅ Done |
-| N5    | Accounts, server-side cart, orders                 | ✅ Done |
-| N6    | Order tracking page                                | ✅ Done |
-| N7    | Security pass and threat model                     | ✅ Done |
-| N8    | Simulated pincode availability                     | ✅ Done |
-| N9    | Polish, demo and write-up                          | ✅ Done |
+## What works today
 
-## What works now
+- **Snack catalogue (`products.json`)**: 10 snacks, each with `id`, `name`, `brand`, `price`, `era`, `taste`, `tags`, and a short story written from personal memory.
+- **Data checker (`check_products.py`)**: loads `products.json` and checks that all 8 required fields exist, `price` is a positive number, `tags` is a list, `story` is non-empty, and `id` values are unique—collecting every error and printing them together by card and field (tested against missing fields, string/negative prices, empty stories, duplicate IDs, and syntax errors).
+- **Pages & UI**: Home, Nostalgia catalogue, and protected order tracking (`track.html`) with a shared navbar and a responsive grid that works on phone-width windows without sideways scrolling.
+- **Flask API & SQLite**: `database.py` and `app.py` provide parameterized search and filtering (`q`, `era`, `taste`), user registration/login with hashed passwords, a persistent server-side cart, and user-isolated orders starting in `placed` status.
+- **Simulated pincode availability**: separate `stores`, `store_pincodes`, and `inventory` tables for Mumbai (`400001`, `400050`), Delhi (`110001`, `110016`), and Vijayawada (`520001`, `520010`) with strict 6-digit numeric validation.
+- **Internal status endpoint (`POST /internal/order-status`)**: authenticates `X-Internal-Secret`, validates numeric `order_id` and target `status`, and applies state transitions through `apply_order_status_transition`.
 
-- **Data:** 10 snacks in `products.json`. Each has an id, name, brand, price, era, taste, tags and a short story written in my own words from my own memory.
-- **Data checker:** `check_products.py` loads the file and checks that all 8 fields exist, that the price is a positive number, that tags is a list, that the story is not empty and that no id is repeated. It collects every problem and prints them together, naming the card and the field. I tested it by breaking the data on purpose (missing field, price as text, negative price, empty story, duplicate id, a missing comma).
-- **Pages:** Home, Nostalgia, and protected Order Tracking (`track.html`), with a shared navbar and a responsive grid that works on phone-width windows with no sideways scrolling.
-- **Flask API & SQLite:** `database.py` and `app.py` serve products with parameterized search and filters (`q`, `era`, `taste`), user registration/login, persistent server-side cart, and user-isolated orders.
-- **Simulated Pincode Availability:** Separate `stores`, `store_pincodes`, and `inventory` tables for Mumbai (`400001`, `400050`), Delhi (`110001`, `110016`), and Vijayawada (`520001`, `520010`) with strict 6-digit numeric validation.
-- **Safe text:** Story text is shown with `textContent` and Jinja2 auto-escaping, so HTML such as `<b>test</b>` is displayed as plain text and never runs as code.
+## Known limits
 
-## Run it
+- **Simulated dark stores & pincodes**: Store locations, pincode coverage, and stock counts for Mumbai, Delhi, and Vijayawada are simulated in SQLite for demonstration purposes.
+- **Checkout & payment**: Orders start in `placed` status without a live payment gateway.
+- **Login rate limiting**: Failed-attempt counters are stored in memory and reset when the Flask server restarts.
+- **Development server**: Runs on Flask's development server (`FLASK_DEBUG` off by default), suited for local verification rather than production.
 
-1. Clone this repo and activate a virtual environment:
+## How to run
 
-   python -m venv venv
-   venv\Scripts\activate
+```bash
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env         # macOS/Linux: cp .env.example .env
+```
 
-2. Install dependencies:
+Set `SECRET_KEY` and `INTERNAL_API_SECRET` (plus optional `PORT` and `FLASK_DEBUG`) in `.env`, then validate the snack data, seed `nostalgia.db`, and start the server:
 
-   pip install -r requirements.txt
+```bash
+python check_products.py
+python database.py
+python app.py
+```
 
-3. Validate `products.json` and seed `nostalgia.db`:
+Open http://127.0.0.1:5000 in your browser.
 
-   python check_products.py
-   python database.py
+## How to test
 
-4. Start the Flask server and open `http://127.0.0.1:5000`:
-
-   python app.py
-
-5. Run all automated tests:
-
-   python -m pytest
+```bash
+python -m pytest
+```
 
 ## About the data
 
-- **Snack selection:** I started from a shortlist of 12 and kept 10, with at least 3 decades, and a mix of sweet, salty, sour and spicy.
-- **Price rule:** one rule for all snacks: the smallest pack I could see in a quick-commerce app at the reference pincode (Mumbai 400001) on the date written in `DATA_NOTES.md`. Prices are snapshots and may be out of date.
-- **Pincodes checked:** Mumbai 400001, where fewer snacks were available.
-- **Stories:** written by me from my own and my family's memories. I don't state brand history as fact unless I checked it.
-- **Images:** the project doesn't include product photos, because I don't own them.
-- **Research:** snack leads came from Genspark.ai and were then checked by hand in the apps. The leads alone were not treated as proof.
+- **Snack selection**: narrowed from a shortlist of 12 to 10 snacks spanning at least 3 decades with a mix of sweet, salty, sour, and spicy flavours.
+- **Price rule**: smallest pack size observed in a quick-commerce app at reference pincode 400001 (Mumbai) on the date recorded in `DATA_NOTES.md`; prices are snapshots and may become outdated.
+- **Pincodes checked**: Mumbai 400001 (where fewer snacks were available), alongside simulated sets for Delhi and Vijayawada.
+- **Stories**: written from personal and family memories rather than stating unverified brand history as fact.
+- **Images**: product photos are not included in the repository because they are not owned by the project.
+- **Research**: initial snack leads came from Genspark.ai and were manually verified in-app rather than treated as proof on their own.
 
-## Security notes
+## Roadmap & build stages
 
-I'm treating security as part of the project, not an afterthought.
+- [x] **N1** Snack research & data checker: snack research, `products.json`, and `check_products.py`.
+- [x] **N2** Static pages: home, nostalgia, and responsive grid.
+- [x] **N3** Interactive frontend: JavaScript filters, search, and cart.
+- [x] **N4** Flask and SQLite: catalogue-only products table, seed script, parameterized list/get/filter routes, and pytest tests for every route.
+- [x] **N5** Accounts and orders: registration and login with hashed passwords, safe session cookies, persistent server-side cart, placed orders, and user-scoped order history.
+- [x] **N6** Order tracking: Placed → Packed → Out for delivery → Delivered read from the database.
+- [x] **N7** Security pass: IDOR, SQLi, XSS, login rate limiting, input validation, and `THREAT_MODEL.md`.
+- [x] **N8** Pincode availability (simulated): dark stores for Mumbai, Delhi, and Vijayawada with distinct stock, 6-digit pincode filtering (or "We don't deliver here yet."), and catalogue/inventory kept in separate tables.
+- [x] **N9** Finish: design polish, automated tests, and final write-up.
+- [ ] **Connect to webhook-inbox**: payment, warehouse, and rider events arrive as signed webhook events; webhook-inbox verifies them and updates order status in Nostalgia.
 
-- Story text is shown as plain text (`textContent` and Jinja2 auto-escaping), so it can't run as code (XSS).
-- No secrets are stored in Git, and `.env` and `*.db` are ignored in `.gitignore`.
-- Stage N7 covers IDOR (user A must not read user B's order), SQL injection on every input, password hashing, login attempt limits and input validation. Full attack tests and results are documented in `THREAT_MODEL.md`.
-- Because this is a simulated project, the server always uses its own prices at checkout and never the price sent by the browser (stage N5).
+## What I learned
 
-## Simulated parts & current limits (v1)
+- A data checker that collects and reports every problem at once is much more useful than one that stops at the first error.
+- Rendering text with `textContent` and template auto-escaping instead of `innerHTML` prevents XSS cleanly.
+- Keeping catalogue data separate from stock and order tables makes sense because descriptions and prices rarely change while availability changes constantly.
+- Writing edge-case tests early (empty search, negative or invalid quantities, malformed inputs, and long text) catches bugs before UI testing.
 
-- **Dark-store stock & pincodes:** Store locations and stock counts for Mumbai, Delhi, and Vijayawada are simulated in SQLite for demonstration purposes.
-- **Checkout & payment:** Orders start in `placed` status without a live payment gateway.
-- **Login rate limiting:** Failed-attempt counters are stored in memory and reset when the Flask server restarts.
+## AI help
 
-## Roadmap
-
-- [x] **N4 Flask and SQLite:** a products table (catalogue only, no stock), a seed script that loads `products.json`, routes to list, get and filter products, parameterized queries only, and pytest tests for every route.
-- [x] **N5 Accounts and orders:** register and login with hashed passwords, safe session cookies, a cart saved on the server, orders with status "placed", and an order history that shows only my own orders.
-- [x] **N6 Order tracking:** Placed → Packed → Out for delivery → Delivered, read from the database.
-- [x] **N7 Security pass:** IDOR, SQLi, XSS, login rate limiting, input validation, and `THREAT_MODEL.md`.
-- [x] **N8 Pincode availability (simulated):** fake dark stores for Mumbai, Delhi and Vijayawada with different stock. Enter a pincode (exactly 6 digits) and the grid updates, or shows "We don't deliver here yet." Catalogue and inventory stay in separate tables.
-- [x] **N9 Finish:** design polish, automated tests, and final write-up.
-- [ ] **Connect to webhook-inbox:** payment, warehouse and rider events arrive as signed webhook events. [webhook-inbox](https://github.com/kavya-mutyala8/webhook-inbox) verifies them and the order status in Nostalgia updates.
-
-## What I learned so far
-
-- A data checker that reports all problems at once is much more useful than one that stops at the first error.
-- Showing user-written text with `textContent` instead of `innerHTML` is a simple habit that prevents a whole class of attacks.
-- Catalogue data and stock data should be kept separate, because prices and descriptions rarely change while availability changes all the time.
-- Writing the test cases first, such as empty search, negative quantity and very long text, found problems before the pages did.
-
-## Credits and honesty
-
-- I write the code for this project myself. I use AI assistants to explain concepts and to plan the stages, and I use official documentation while I learn. I note where I got help.
-- Snack research leads: Genspark.ai.
+I wrote the code myself. I used AI assistants to explain concepts, plan build stages, and draft parts of the documentation, which I reviewed and edited myself. Snack discovery leads came from Genspark.ai.
 
 ## Author
 
 **Kavya Mutyala** · India
+
 [GitHub](https://github.com/kavya-mutyala8) · [LinkedIn](https://www.linkedin.com/in/kavya-mutyala)
