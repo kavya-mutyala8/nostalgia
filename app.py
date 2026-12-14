@@ -12,6 +12,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 load_dotenv()
 
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("CRITICAL: SECRET_KEY is missing from environment variables or .env file!")
+
 from database import (
     get_db_connection,
     init_db,
@@ -481,4 +485,5 @@ def internal_order_status():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
-    app.run(port=port, debug=True)
+    debug_enabled = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes")
+    app.run(host="127.0.0.1", port=port, debug=debug_enabled)
