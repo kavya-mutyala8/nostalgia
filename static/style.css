@@ -938,3 +938,38 @@ button {
   font-size: 0.85rem;
   margin-bottom: 0.25rem;
 }
+
+.pincode-bar {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.pincode-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.pincode-form input {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  width: 220px;
+}
+
+.pincode-status {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+}
+
+.pincode-status[data-state="error"] {
+  color: #b91c1c;
+}
+
+.pincode-status[data-state="ok"] {
+  color: #065f46;
+}
