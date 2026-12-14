@@ -1,5 +1,6 @@
 import os
 import re
+import hmac
 import time
 import json
 import sqlite3
@@ -13,12 +14,14 @@ from database import (
     init_db,
     get_user_order_by_id,
     get_availability_by_pincode,
+    apply_order_status_transition,
 )
 
 load_dotenv()
 
 app = Flask(__name__, template_folder=".", static_folder="static")
 app.secret_key = os.getenv("SECRET_KEY", "dev-nostalgia-secret-key-change-in-prod")
+INTERNAL_API_SECRET = os.getenv("INTERNAL_API_SECRET", "")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -26,7 +29,7 @@ app.config.update(
 
 init_db()
 
-TRACKING_STEPS = ["placed", "packed", "out_for_delivery", "delivered"]
+TRACKING_STEPS = ["placed", "paid", "packed", "out_for_delivery", "delivered"]
 PINCODE_REGEX = re.compile(r"^[0-9]{6}$")
 
 MAX_LOGIN_ATTEMPTS = 5
@@ -81,11 +84,9 @@ def is_valid_pincode(pincode) -> bool:
     return isinstance(pincode, str) and bool(PINCODE_REGEX.fullmatch(pincode))
 
 
-
 @app.route("/")
 def home():
     return render_template("index.html")
-
 
 
 @app.route("/api/products", methods=["GET"])
@@ -135,7 +136,6 @@ def get_single_product(product_id):
     return jsonify(row_to_product(row)), 200
 
 
-
 @app.route("/api/availability", methods=["GET"])
 @app.route("/api/availability/<path:pincode>", methods=["GET"])
 def check_pincode_availability(pincode=None):
@@ -160,7 +160,6 @@ def check_pincode_availability(pincode=None):
         "store": result["store"],
         "products": result["products"],
     }), 200
-
 
 
 @app.route("/api/register", methods=["POST"])
@@ -262,7 +261,6 @@ def current_user():
     }), 200
 
 
-
 @app.route("/api/cart", methods=["GET"])
 @login_required
 def get_cart():
@@ -338,7 +336,6 @@ def remove_from_cart(product_id):
     conn.commit()
     conn.close()
     return jsonify({"message": "Item removed"}), 200
-
 
 
 @app.route("/api/orders", methods=["POST"])
@@ -418,7 +415,6 @@ def get_order_history():
     return jsonify({"orders": orders}), 200
 
 
-
 @app.route("/orders/<int:order_id>/track", methods=["GET"])
 @login_required
 def track_order_page(order_id):
@@ -445,5 +441,38 @@ def get_single_order_status(order_id):
     }), 200
 
 
+@app.route("/internal/order-status", methods=["POST"])
+def internal_order_status():
+    """I3/I4: Authenticated internal webhook receiver enforcing order state machine."""
+    if not INTERNAL_API_SECRET:
+        return jsonify({"error": "Internal API secret not configured"}), 500
+
+    provided_secret = request.headers.get("X-Internal-Secret", "")
+    if not provided_secret or not hmac.compare_digest(
+        INTERNAL_API_SECRET.encode("utf-8"),
+        provided_secret.encode("utf-8"),
+    ):
+        return jsonify({"error": "Unauthorized internal request"}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON body"}), 400
+
+    raw_order_id = str(data.get("order_id", "")).strip()
+    target_status = str(data.get("status", "")).strip()
+
+    if not raw_order_id.isdigit() or not target_status:
+        return jsonify({"error": "Numeric order_id and target status are required"}), 400
+
+    result, detail = apply_order_status_transition(int(raw_order_id), target_status)
+    if result == "not_found":
+        return jsonify({"error": detail}), 404
+    if result == "invalid_transition":
+        return jsonify({"error": detail}), 409
+
+    return jsonify({"status": result, "detail": detail}), 200
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.getenv("PORT", 5000))
+    app.run(port=port, debug=True)

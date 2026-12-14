@@ -4,6 +4,15 @@ import os
 
 DB_FILE = "nostalgia.db"
 
+ALLOWED_TRANSITIONS = {
+    "placed": {"paid", "cancelled"},
+    "paid": {"packed", "cancelled"},
+    "packed": {"out_for_delivery", "cancelled"},
+    "out_for_delivery": {"delivered", "cancelled"},
+    "delivered": set(),
+    "cancelled": set(),
+}
+
 
 def get_db_connection():
     conn = sqlite3.connect(DB_FILE)
@@ -125,6 +134,35 @@ def get_user_order_by_id(order_id, user_id):
     order_dict = dict(order)
     order_dict["items"] = [dict(i) for i in items]
     return order_dict
+
+
+def apply_order_status_transition(order_id, target_status):
+    """I4: Enforce valid order status transitions."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        row = cursor.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if not row:
+            return "not_found", f"Order {order_id} not found"
+
+        current_status = row["status"]
+        if current_status == target_status:
+            return "noop", f"Order {order_id} is already '{current_status}'"
+
+        if target_status not in ALLOWED_TRANSITIONS.get(current_status, set()):
+            return (
+                "invalid_transition",
+                f"Cannot move order {order_id} from '{current_status}' to '{target_status}'",
+            )
+
+        cursor.execute(
+            "UPDATE orders SET status = ? WHERE id = ?",
+            (target_status, order_id),
+        )
+        conn.commit()
+        return "updated", f"Order {order_id} moved from '{current_status}' to '{target_status}'"
+    finally:
+        conn.close()
 
 
 def get_availability_by_pincode(pincode):
