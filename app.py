@@ -25,7 +25,7 @@ from database import (
 )
 
 app = Flask(__name__, template_folder=".", static_folder="static")
-app.secret_key = os.getenv("SECRET_KEY", "dev-nostalgia-secret-key-change-in-prod")
+app.secret_key = SECRET_KEY
 INTERNAL_API_SECRET = os.getenv("INTERNAL_API_SECRET", "")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
