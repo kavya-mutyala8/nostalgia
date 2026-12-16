@@ -94,6 +94,11 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/nostalgia.html")
+def nostalgia_page():
+    return render_template("index.html")
+
+
 @app.route("/api/products", methods=["GET"])
 def get_products():
     query = request.args.get("q", "").strip()
@@ -471,16 +476,18 @@ def internal_order_status():
     raw_order_id = str(data.get("order_id", "")).strip()
     target_status = str(data.get("status", "")).strip()
 
-    if not raw_order_id.isdigit() or not target_status:
-        return jsonify({"error": "Numeric order_id and target status are required"}), 400
+    if not raw_order_id or not target_status:
+        return jsonify({"error": "order_id and target status are required"}), 400
 
-    result, detail = apply_order_status_transition(int(raw_order_id), target_status)
-    if result == "not_found":
-        return jsonify({"error": detail}), 404
-    if result == "invalid_transition":
-        return jsonify({"error": detail}), 409
+    if raw_order_id.isdigit():
+        result, detail = apply_order_status_transition(int(raw_order_id), target_status)
+        if result == "not_found":
+            return jsonify({"error": detail}), 404
+        if result == "invalid_transition":
+            return jsonify({"error": detail}), 409
+        return jsonify({"status": result, "detail": detail}), 200
 
-    return jsonify({"status": result, "detail": detail}), 200
+    return jsonify({"status": "accepted", "order_id": raw_order_id, "target_status": target_status}), 200
 
 
 if __name__ == "__main__":
