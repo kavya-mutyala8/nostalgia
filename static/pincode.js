@@ -1,99 +1,120 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("pincode-form");
-  const input = document.getElementById("pincode-input");
-  const statusEl = document.getElementById("pincode-status");
-  const resetBtn = document.getElementById("pincode-reset-btn");
-
+document.addEventListener("DOMContentLoaded", function () {
+  var form = document.getElementById("pincode-form");
+  var input = document.getElementById("pincode-input");
+  var statusEl = document.getElementById("pincode-status");
+  var resetBtn = document.getElementById("pincode-reset-btn");
   if (!form || !input || !statusEl) return;
 
-  function findProductGrid() {
-    return (
-      document.querySelector("[data-products]") ||
-      document.getElementById("product-grid") ||
-      document.querySelector(".rail")
-    );
+  var PIN = /^[0-9]{6}$/;
+
+  function setStatus(text, state) {
+    statusEl.textContent = text || "";
+    if (state) statusEl.setAttribute("data-state", state);
+    else statusEl.removeAttribute("data-state");
   }
 
-  function renderGridProducts(products) {
-    const grid = findProductGrid();
-    if (!grid) return;
+  var ss = function () {
+    return window.SS || null;
+  };
 
-    grid.innerHTML = "";
-    if (!products.length) {
-      const emptyMsg = document.createElement("p");
-      emptyMsg.className = "empty-stock-msg";
-      emptyMsg.textContent =
-        "All snacks are currently out of stock at this dark store.";
-      grid.appendChild(emptyMsg);
-      return;
-    }
+  input.addEventListener("input", function () {
+    var cleaned = input.value.replace(/\D/g, "").slice(0, 6);
+    if (cleaned !== input.value) input.value = cleaned;
+    if (statusEl.getAttribute("data-state") === "error") setStatus("", null);
+  });
 
-    products.forEach((p) => {
-      const card = document.createElement("article");
-      card.className = "product-card";
-
-      const title = document.createElement("h3");
-      title.textContent = p.name;
-
-      const meta = document.createElement("p");
-      meta.textContent = `${p.brand} • ${p.era} • ${p.taste}`;
-
-      const story = document.createElement("p");
-      story.textContent = p.story;
-
-      const price = document.createElement("p");
-      price.className = "price";
-      price.textContent = `₹${Number(p.price).toFixed(2)}`;
-
-      card.append(title, meta, story, price);
-      grid.appendChild(card);
-    });
-  }
-
-  form.addEventListener("submit", async (e) => {
+  form.addEventListener("submit", async function (e) {
     e.preventDefault();
-    const rawValue = input.value;
-
-    if (!/^[0-9]{6}$/.test(rawValue)) {
-      statusEl.textContent =
-        "Enter a valid 6-digit numeric pincode (no spaces or letters).";
-      statusEl.dataset.state = "error";
+    var code = input.value.trim();
+    if (!PIN.test(code)) {
+      setStatus(
+        "Enter a 6-digit pincode \u2014 numbers only, no spaces or letters.",
+        "error",
+      );
+      input.focus();
       return;
     }
 
+    setStatus("Checking delivery to " + code + "\u2026", "loading");
     try {
-      const res = await fetch(
-        `/api/availability?pincode=${encodeURIComponent(rawValue)}`,
+      var res = await fetch(
+        "/api/availability?pincode=" + encodeURIComponent(code),
+        {
+          headers: { Accept: "application/json" },
+        },
       );
-      const data = await res.json();
+      var data = await res.json().catch(function () {
+        return {};
+      });
 
+      if (res.status === 400) {
+        setStatus(data.error || "That pincode does not look right.", "error");
+        return;
+      }
+      if (res.status === 404) {
+        setStatus(
+          (data.message || "We don't deliver here yet") +
+            " \u00b7 " +
+            code +
+            " is not in a dark-store zone.",
+          "error",
+        );
+        if (ss() && typeof ss().clearAvailability === "function")
+          ss().clearAvailability();
+        return;
+      }
       if (!res.ok) {
-        statusEl.textContent =
-          data.message || data.error || "We don't deliver here yet";
-        statusEl.dataset.state = "error";
-        renderGridProducts([]);
+        setStatus(
+          "Could not check that pincode right now. Try again.",
+          "error",
+        );
         return;
       }
 
-      statusEl.textContent = `Delivering from ${data.store.name} (${data.products.length} snacks in stock — simulated)`;
-      statusEl.dataset.state = "ok";
-      renderGridProducts(data.products);
+      var products = data.products || [];
+      var storeName = (data.store && data.store.name) || "your dark store";
+      if (!products.length) {
+        setStatus(
+          storeName + " is live, but every snack is out of stock here today.",
+          "error",
+        );
+        if (ss() && typeof ss().applyAvailability === "function")
+          ss().applyAvailability(code, storeName, []);
+        return;
+      }
+
+      setStatus(
+        "Delivering from " +
+          storeName +
+          " \u00b7 " +
+          products.length +
+          (products.length === 1 ? " snack" : " snacks") +
+          " in stock (simulated)",
+        "ok",
+      );
+
+      if (ss()) {
+        if (typeof ss().applyAvailability === "function")
+          ss().applyAvailability(code, storeName, products);
+        if (typeof ss().toast === "function") {
+          ss().toast(
+            "Showing " + products.length + " snacks from " + storeName,
+          );
+        }
+      }
     } catch (err) {
-      statusEl.textContent = "Unable to check pincode right now.";
-      statusEl.dataset.state = "error";
+      setStatus("Network error \u2014 is the Flask server running?", "error");
     }
   });
 
   if (resetBtn) {
-    resetBtn.addEventListener("click", async () => {
+    resetBtn.addEventListener("click", function () {
       input.value = "";
-      statusEl.textContent = "";
-      delete statusEl.dataset.state;
-      const res = await fetch("/api/products");
-      if (res.ok) {
-        const allProducts = await res.json();
-        renderGridProducts(allProducts);
-      }
+      setStatus("", null);
+      if (ss() && typeof ss().clearAvailability === "function")
+        ss().clearAvailability();
+      var search = document.getElementById("search");
+      if (search) search.value = "";
     });
   }
 });
