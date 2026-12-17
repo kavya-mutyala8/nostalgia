@@ -14,6 +14,41 @@ ALLOWED_TRANSITIONS = {
 }
 
 
+def parse_era(raw):
+    """Parse list, JSON list, Python-list string, or comma-separated string into a clean list."""
+    if isinstance(raw, list):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    if not isinstance(raw, str):
+        return []
+    text = raw.strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text.replace("'", '"'))
+            if isinstance(parsed, list):
+                return [str(x).strip() for x in parsed if str(x).strip()]
+        except (ValueError, TypeError):
+            pass
+        text = text.strip("[]").replace("'", "").replace('"', "")
+    return [p.strip() for p in text.split(",") if p.strip()]
+
+
+def era_label(eras):
+    if not eras:
+        return ""
+    if len(eras) == 1:
+        return eras[0]
+    return f"{eras[0]} \u2013 {eras[-1]}"
+
+
+def decorate_product(item):
+    eras = parse_era(item.get("era"))
+    item["eras"] = eras
+    item["era_label"] = era_label(eras)
+    return item
+
+
 def get_db_connection():
     conn = sqlite3.connect(DB_FILE)
     conn.row_factory = sqlite3.Row
@@ -193,7 +228,7 @@ def get_availability_by_pincode(pincode):
             item["tags"] = json.loads(item["tags"])
         except (TypeError, ValueError):
             item["tags"] = []
-        products.append(item)
+        products.append(decorate_product(item))
 
     return {
         "pincode": pincode,
@@ -249,7 +284,7 @@ def seed_dark_stores(conn, product_ids):
 
 def seed_database():
     init_db()
-    json_path = "products.json"
+    json_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "products.json")
     if not os.path.exists(json_path):
         print(f"Error: {json_path} not found!")
         return
