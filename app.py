@@ -27,8 +27,8 @@ from database import (
 )
 
 app = Flask(__name__, template_folder=".", static_folder="static")
-app.secret_key = SECRET_KEY
-INTERNAL_API_SECRET = os.getenv("INTERNAL_API_SECRET", "")
+app.secret_key = SECRET_KEY.strip()
+INTERNAL_API_SECRET = os.getenv("INTERNAL_API_SECRET", "").strip()
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -501,6 +501,6 @@ def internal_order_status():
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 5000))
+    port = int(os.getenv("PORT", 5001))
     debug_enabled = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes")
     app.run(host="127.0.0.1", port=port, debug=debug_enabled)
