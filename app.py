@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, render_template, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
-load_dotenv()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
@@ -22,6 +23,7 @@ from database import (
     get_user_order_by_id,
     get_availability_by_pincode,
     apply_order_status_transition,
+    decorate_product,
 )
 
 app = Flask(__name__, template_folder=".", static_folder="static")
@@ -81,7 +83,7 @@ def row_to_product(row):
         item["tags"] = json.loads(item["tags"])
     except (TypeError, ValueError):
         item["tags"] = []
-    return item
+    return decorate_product(item)
 
 
 def is_valid_pincode(pincode) -> bool:
@@ -90,13 +92,14 @@ def is_valid_pincode(pincode) -> bool:
 
 
 @app.route("/")
+@app.route("/index.html")
 def home():
     return render_template("index.html")
 
 
 @app.route("/nostalgia.html")
 def nostalgia_page():
-    return render_template("index.html")
+    return render_template("nostalgia.html")
 
 
 @app.route("/api/products", methods=["GET"])
@@ -479,13 +482,20 @@ def internal_order_status():
     if not raw_order_id or not target_status:
         return jsonify({"error": "order_id and target status are required"}), 400
 
+    numeric_id = None
     if raw_order_id.isdigit():
-        result, detail = apply_order_status_transition(int(raw_order_id), target_status)
-        if result == "not_found":
+        numeric_id = int(raw_order_id)
+    elif raw_order_id.lower().startswith("ord_") and raw_order_id[4:].isdigit():
+        numeric_id = int(raw_order_id[4:])
+
+    if numeric_id is not None:
+        result, detail = apply_order_status_transition(numeric_id, target_status)
+        if result == "not_found" and raw_order_id.isdigit():
             return jsonify({"error": detail}), 404
         if result == "invalid_transition":
             return jsonify({"error": detail}), 409
-        return jsonify({"status": result, "detail": detail}), 200
+        if result != "not_found":
+            return jsonify({"status": result, "detail": detail}), 200
 
     return jsonify({"status": "accepted", "order_id": raw_order_id, "target_status": target_status}), 200
 
