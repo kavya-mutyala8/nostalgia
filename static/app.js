@@ -3,12 +3,15 @@
   const $$ = (q) => [...document.querySelectorAll(q)];
   const el = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
-    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    for (const k in attrs || {}) {
+      if (k === "text") e.textContent = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
     e.append(...kids);
     return e;
   };
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const rs = (n) => "Rs " + n;
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+  const rs = (n) => "Rs " + Number(n || 0);
   const colour = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d);
   const PALETTE = [
     ["#FFD3C4", "#A63F2B"],
@@ -22,6 +25,54 @@
     ["#FFE0B0", "#9A5A12"],
     ["#F8CCB5", "#A63F2B"],
   ];
+
+  function parseEras(raw) {
+    if (Array.isArray(raw)) {
+      return raw.map((x) => String(x).trim()).filter(Boolean);
+    }
+    if (typeof raw !== "string") return [];
+    let text = raw.trim();
+    if (!text) return [];
+    if (text.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(text.replace(/'/g, '"'));
+        if (Array.isArray(parsed)) {
+          return parsed.map((x) => String(x).trim()).filter(Boolean);
+        }
+      } catch (e) {}
+      text = text.replace(/^\[|\]$/g, "").replace(/['"]/g, "");
+    }
+    return text
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+  }
+
+  function makeEraLabel(eras, rawItem) {
+    if (rawItem && rawItem.era_label) return String(rawItem.era_label);
+    if (rawItem && rawItem.eraLabel) return String(rawItem.eraLabel);
+    if (!eras.length) return "";
+    if (eras.length === 1) return eras[0];
+    return eras[0] + " \u2013 " + eras[eras.length - 1];
+  }
+
+  function normaliseProduct(p, i) {
+    const eras = parseEras(p.eras || p.era);
+    const pal = PALETTE[i % PALETTE.length];
+    return {
+      id: String(p.id),
+      name: String(p.name),
+      brand: String(p.brand || ""),
+      price: Number(p.price),
+      eras,
+      taste: String(p.taste || "").toLowerCase(),
+      tags: Array.isArray(p.tags) ? p.tags.map(String) : [],
+      story: String(p.story || ""),
+      bg: p.bg || pal[0],
+      fg: p.fg || pal[1],
+      eraLabel: makeEraLabel(eras, p),
+    };
+  }
 
   /* ---------- Header and footer (fixed markup, no data in it) ---------- */
   const ic = (d) =>
@@ -38,11 +89,11 @@
       '<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M6 9V6h12v3"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 0 0 0 2-1.5L21 8H6"/>',
+    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/>',
   };
   const tabs = [
-    ["all", "All", "index.html"],
-    ["nostalgia", "Nostalgia", "nostalgia.html"],
+    ["all", "All", "/index.html"],
+    ["nostalgia", "Nostalgia", "/nostalgia.html"],
     ["fresh", "Fresh", "#"],
     ["snacks", "Snacks", "#"],
     ["sweets", "Sweets", "#"],
@@ -50,7 +101,7 @@
   const page = document.body.getAttribute("data-page");
   if ($("#top")) {
     $("#top").innerHTML =
-      '<header class="top"><div class="top-row wrap"><a class="logo" href="index.html">snack stop</a>' +
+      '<header class="top"><div class="top-row wrap"><a class="logo" href="/index.html">snack stop</a>' +
       '<div class="deliver">' +
       ic(I.bolt) +
       "<div><b>Delivery in 10 mins</b><small>Home \u00b7 Indiranagar, Bengaluru</small></div></div>" +
@@ -83,10 +134,12 @@
       '<footer class="foot"><div class="wrap"><b>snack stop</b> \u00b7 A little joy, on the way.</div></footer>';
 
   const KEY = "ss-cart-v3";
+  let catalog = [];
   let P = [];
   let cart = {};
   const f = { era: "", taste: "", tags: new Set(), q: "" };
-  const byId = (id) => P.find((p) => p.id === id);
+  const byId = (id) =>
+    catalog.find((p) => p.id === id) || P.find((p) => p.id === id);
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(cart));
@@ -110,7 +163,7 @@
     if (!byId(id)) return;
     q = Math.floor(Number(q));
     if (q > 0) cart[id] = Math.min(q, 99);
-    else delete cart[id]; // 0, negative or NaN removes the snack
+    else delete cart[id];
     save();
     $$("[data-ctrl]")
       .filter((c) => c.dataset.ctrl === id)
@@ -123,8 +176,10 @@
     let n = 0,
       t = 0;
     for (const id in cart) {
+      const item = byId(id);
+      if (!item) continue;
       n += cart[id];
-      t += cart[id] * byId(id).price;
+      t += cart[id] * item.price;
     }
     $$("[data-cart-count]").forEach((e) => {
       e.textContent = n;
@@ -132,8 +187,10 @@
     });
     if ($("#cartbar")) {
       $("#cartbar").hidden = !n;
-      $("#bar-total").textContent =
-        n + (n === 1 ? " item" : " items") + " | " + rs(t);
+      if ($("#bar-total")) {
+        $("#bar-total").textContent =
+          n + (n === 1 ? " item" : " items") + " | " + rs(t);
+      }
     }
   }
 
@@ -161,6 +218,14 @@
   }
 
   function card(p) {
+    const badges = el("div", { class: "badges" });
+    if (p.eraLabel)
+      badges.append(el("span", { class: "badge-pill era", text: p.eraLabel }));
+    if (p.taste)
+      badges.append(
+        el("span", { class: "badge-pill taste", text: cap(p.taste) }),
+      );
+
     const c = el(
       "article",
       { class: "card", "data-id": p.id },
@@ -174,8 +239,8 @@
       ),
       el("h3", {}, p.name),
       el("p", { class: "brand" }, p.brand),
+      badges,
       el("p", { class: "price" }, rs(p.price)),
-      el("p", { class: "meta" }, p.eraLabel + " \u00b7 " + cap(p.taste)),
       el(
         "div",
         { class: "tags" },
@@ -240,7 +305,7 @@
   });
 
   function renderCart() {
-    const ids = Object.keys(cart);
+    const ids = Object.keys(cart).filter((id) => byId(id));
     let total = 0;
     const rows = ids.map((id) => {
       const p = byId(id),
@@ -317,7 +382,7 @@
     });
 
   document.addEventListener("click", (e) => {
-    if (!P.length) return;
+    if (!P.length && !catalog.length) return;
     const open = e.target.closest(".cart,#cartbar");
     if (open) {
       e.preventDefault();
@@ -353,10 +418,32 @@
     } else {
       const k = d.era != null ? "era" : "taste";
       f[k] = d[k] === "all" || f[k] === d[k] ? "" : d[k];
-    } // tap the selected chip again to switch it off
+    }
     syncChips();
     draw();
   });
+
+  window.SS = {
+    applyAvailability: function (pincode, storeName, products) {
+      const list = Array.isArray(products)
+        ? products.map(normaliseProduct)
+        : [];
+      P = list;
+      draw();
+      totals();
+    },
+    clearAvailability: function () {
+      P = catalog.slice();
+      draw();
+      totals();
+    },
+    toast: function (msg) {
+      const statusEl = document.getElementById("pincode-status");
+      if (statusEl && msg) {
+        statusEl.setAttribute("data-toast", msg);
+      }
+    },
+  };
 
   const fail = () =>
     $$("[data-products]").forEach((b) =>
@@ -364,48 +451,27 @@
         el(
           "p",
           { class: "empty" },
-          "Couldn't load products.json. Open the site with Go Live (not by double-click) and keep products.json next to index.html.",
+          "Couldn't load products from /api/products. Make sure the Flask app is running and the database is seeded.",
         ),
       ),
     );
 
-  fetch("products.json")
+  fetch("/api/products", { headers: { Accept: "application/json" } })
     .then((r) => {
       if (!r.ok) throw new Error("bad response");
       return r.json();
     })
     .then((d) => {
-      P = (Array.isArray(d) ? d : [])
+      catalog = (Array.isArray(d) ? d : [])
         .filter(
           (p) =>
             p &&
             (typeof p.id === "string" || Number.isFinite(p.id)) &&
             typeof p.name === "string" &&
-            Number.isFinite(p.price) &&
-            Array.isArray(p.era || p.eras) &&
-            Array.isArray(p.tags),
+            Number.isFinite(Number(p.price)),
         )
-        .map((p, i) => {
-          const eras = p.era || p.eras;
-          const pal = PALETTE[i % PALETTE.length];
-          return {
-            id: String(p.id),
-            name: p.name,
-            brand: String(p.brand || ""),
-            price: p.price,
-            eras: eras,
-            taste: String(p.taste || "").toLowerCase(),
-            tags: p.tags.map(String),
-            story: String(p.story || ""),
-            bg: p.bg || pal[0],
-            fg: p.fg || pal[1],
-            eraLabel:
-              p.eraLabel ||
-              (eras.length > 1
-                ? eras[0].slice(2) + "\u2013" + eras[eras.length - 1].slice(2)
-                : eras[0] || ""),
-          };
-        });
+        .map(normaliseProduct);
+      P = catalog.slice();
       if (!P.length) throw new Error("no products");
       loadCart();
       if ($("#tagchips")) {
