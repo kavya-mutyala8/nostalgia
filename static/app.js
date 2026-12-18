@@ -156,21 +156,37 @@
     } catch (e) {}
   }
 
-  function openAuthModal(mode = "login") {
+  function suggestUsername(rawName) {
+    const clean =
+      (rawName || "user")
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "")
+        .slice(0, 20) || "user";
+    const num = Math.floor(100 + Math.random() * 900);
+    return `${clean}_${num}`;
+  }
+
+  function openAuthModal(mode = "login", prefillUsername = "") {
     const isReg = mode === "register";
     const errEl = el("p", {
       style: "color:#b91c1c;font-size:14px;margin:8px 0;",
     });
+    const suggestionBox = el("div", {
+      style:
+        "display:none;margin:8px 0;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;",
+    });
+
     const userInp = el("input", {
       type: "text",
-      placeholder: "Username (min 3 chars)",
+      value: prefillUsername,
+      placeholder: isReg ? "Choose a username (min 3 chars)" : "Username",
       required: "true",
       style:
         "width:100%;padding:10px;margin:6px 0;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;",
     });
     const passInp = el("input", {
       type: "password",
-      placeholder: "Password (min 6 chars)",
+      placeholder: isReg ? "Create a password (min 6 chars)" : "Password",
       required: "true",
       style:
         "width:100%;padding:10px;margin:6px 0;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;",
@@ -196,26 +212,85 @@
         : "New here? Create an account",
     );
     switchBtn.addEventListener("click", () =>
-      openAuthModal(isReg ? "login" : "register"),
+      openAuthModal(isReg ? "login" : "register", userInp.value.trim()),
     );
 
-    const form = el("form", {}, userInp, passInp, errEl, submitBtn, switchBtn);
+    const form = el(
+      "form",
+      {},
+      userInp,
+      passInp,
+      errEl,
+      suggestionBox,
+      submitBtn,
+      switchBtn,
+    );
+
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       errEl.textContent = "";
+      suggestionBox.style.display = "none";
+      suggestionBox.replaceChildren();
+
+      const username = userInp.value.trim();
+      const password = passInp.value;
+
+      if (isReg && password.length < 6) {
+        errEl.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+
       const endpoint = isReg ? "/api/register" : "/api/login";
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: userInp.value.trim(),
-            password: passInp.value,
-          }),
+          body: JSON.stringify({ username, password }),
         });
         const body = await res.json();
         if (!res.ok) {
           errEl.textContent = body.error || "Authentication failed";
+          if (isReg && res.status === 409) {
+            const altName = suggestUsername(username);
+            const useAltBtn = el(
+              "button",
+              {
+                type: "button",
+                style:
+                  "margin-right:8px;padding:6px 10px;background:#0f766e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:12px;",
+              },
+              `Use "${altName}"`,
+            );
+            useAltBtn.addEventListener("click", () => {
+              userInp.value = altName;
+              errEl.textContent = "";
+              suggestionBox.style.display = "none";
+            });
+
+            const signInInsteadBtn = el(
+              "button",
+              {
+                type: "button",
+                style:
+                  "padding:6px 10px;background:#e2e8f0;color:#0f172a;border:none;border-radius:6px;cursor:pointer;font-size:12px;",
+              },
+              "Sign in with this username",
+            );
+            signInInsteadBtn.addEventListener("click", () => {
+              openAuthModal("login", username);
+            });
+
+            suggestionBox.append(
+              el(
+                "p",
+                { style: "margin:0 0 8px 0;color:#334155;" },
+                `"${username}" is already taken. Try a unique username or sign in:`,
+              ),
+              useAltBtn,
+              signInInsteadBtn,
+            );
+            suggestionBox.style.display = "block";
+          }
           return;
         }
         currentUser = body.username;
