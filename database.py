@@ -240,19 +240,13 @@ def get_availability_by_pincode(pincode):
 def seed_dark_stores(conn, product_ids):
     """N8: Seed simulated dark stores for Mumbai, Delhi, and Vijayawada."""
     cursor = conn.cursor()
-    include_test_fixtures = os.getenv("SEED_TEST_FIXTURES", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-    )
 
     stores_config = [
         ("Mumbai Dark Store - Bandra", ["400001", "400050"]),
         ("Delhi Dark Store - Connaught Place", ["110001", "110016"]),
         ("Vijayawada Dark Store - Benz Circle", ["520001", "520010"]),
+        ("Empty Test Dark Store", ["999999"]),
     ]
-    if include_test_fixtures:
-        stores_config.append(("Empty Test Dark Store", ["999999"]))
 
     store_ids = {}
     for store_name, pincodes in stores_config:
@@ -282,11 +276,10 @@ def seed_dark_stores(conn, product_ids):
             "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
             (store_ids["Vijayawada Dark Store - Benz Circle"], pid, vja_stock),
         )
-        if include_test_fixtures and "Empty Test Dark Store" in store_ids:
-            cursor.execute(
-                "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
-                (store_ids["Empty Test Dark Store"], pid, 0),
-            )
+        cursor.execute(
+            "INSERT OR REPLACE INTO inventory (store_id, product_id, in_stock) VALUES (?, ?, ?)",
+            (store_ids["Empty Test Dark Store"], pid, 0),
+        )
 
 
 def seed_database():
